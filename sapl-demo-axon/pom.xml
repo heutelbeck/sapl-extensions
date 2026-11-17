@@ -18,6 +18,7 @@
 	<description>Demo for SAPL Axon Framework Integration</description>
 
 	<properties>
+		<bouncycastle.version>1.86</bouncycastle.version>
 		<java.version>21</java.version>
 		<axon.version>4.13.0</axon.version>
 		<axonstarter.version>4.12.0</axonstarter.version>
@@ -33,6 +34,21 @@
 
 	<dependencyManagement>
 		<dependencies>
+			<dependency>
+				<groupId>org.bouncycastle</groupId>
+				<artifactId>bcprov-jdk18on</artifactId>
+				<version>${bouncycastle.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.bouncycastle</groupId>
+				<artifactId>bcpkix-jdk18on</artifactId>
+				<version>${bouncycastle.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.bouncycastle</groupId>
+				<artifactId>bcutil-jdk18on</artifactId>
+				<version>${bouncycastle.version}</version>
+			</dependency>
 			<dependency>
 				<!-- Configure SAPL dependencies -->
 				<groupId>io.sapl</groupId>

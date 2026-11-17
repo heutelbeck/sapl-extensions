@@ -1,6 +1,6 @@
 import {html, LitElement} from 'lit';
 import {customElement, property} from 'lit/decorators.js';
-import '@vaadin/vaadin-button/vaadin-button.js';
+import '@vaadin/button/vaadin-button.js';
 
 @customElement('lit-templates-page-view')
 class Page5View extends LitElement {

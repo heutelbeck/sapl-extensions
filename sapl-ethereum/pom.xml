@@ -35,6 +35,7 @@
 	<name>SAPL Ethereum</name>
 
 	<properties>
+		<bouncycastle.version>1.86</bouncycastle.version>
 		<solidity.version>0.7.4</solidity.version>
 	</properties>
 
@@ -62,10 +63,20 @@
 			<scope>provided</scope>
 		</dependency>
 
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk18on</artifactId>
+        </dependency>
 		<dependency>
 			<groupId>org.web3j</groupId>
 			<artifactId>core</artifactId>
 			<version>4.5.11</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.bouncycastle</groupId>
+                    <artifactId>bcprov-jdk15on</artifactId>
+                </exclusion>
+            </exclusions>
 		</dependency>
 		<dependency>
 			<groupId>com.squareup.okhttp3</groupId>
