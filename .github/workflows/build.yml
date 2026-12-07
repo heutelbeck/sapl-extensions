@@ -178,7 +178,7 @@ jobs:
 #        gpg --list-secret-keys --keyid-format LONG
 
 #    - name: Deploy Maven Artifacts
-#      run: mvn -B --no-transfer-progress -pl !sapl-demo-vaadin,!sapl-demo-ethereum,!sapl-demo-axon,!sapl-demo-mqtt-pep -Ppublish -DskipTests clean package deploy
+#      run: mvn -B --no-transfer-progress -pl !sapl-demo-ethereum,!sapl-demo-axon,!sapl-demo-mqtt-pep -Ppublish -DskipTests clean package deploy
 #      env:
 #        MAVEN_USERNAME: ${{ secrets.NEXUS_USERNAME }}
 #        MAVEN_CENTRAL_TOKEN: ${{ secrets.NEXUS_PASSWORD }}

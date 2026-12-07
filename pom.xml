@@ -28,7 +28,7 @@
 
 	<groupId>io.sapl</groupId>
 	<artifactId>sapl-extensions</artifactId>
-	<version>4.0.0</version>
+	<version>5.0.0-SNAPSHOT</version>
 
 	<packaging>pom</packaging>
 
@@ -49,8 +49,6 @@
 		<module>sapl-demo-ethereum</module>
 		<module>sapl-axon</module>
 		<module>sapl-demo-axon</module>
-		<module>sapl-vaadin</module>
-		<module>sapl-demo-vaadin</module>
 		<module>sapl-hivemq-extension</module>
 		<module>sapl-demo-mqtt-pep</module>
 	</modules>

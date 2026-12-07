@@ -30,7 +30,7 @@
 
 	<groupId>io.sapl</groupId>
 	<artifactId>sapl-demo-ethereum</artifactId>
-	<version>4.0.0</version>
+	<version>5.0.0-SNAPSHOT</version>
 
 	<name>SAPL Demo Ethereum</name>
 	<packaging>jar</packaging>
@@ -49,7 +49,7 @@
 		<version.lombok>1.18.46</version.lombok>
 		<failsafe.version>3.2.5</failsafe.version>
 		<selenium.version>4.8.3</selenium.version>
-		<sapl.version>4.0.0</sapl.version>
+		<sapl.version>5.0.0-SNAPSHOT</sapl.version>
 		<spotbugs.version>4.9.8.1</spotbugs.version>
 		<sbcontrib.version>7.6.15</sbcontrib.version>
 		<springboot.version>4.1.2</springboot.version>

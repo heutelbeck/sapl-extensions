@@ -3,7 +3,7 @@
   <parent>
     <artifactId>sapl-policy-engine</artifactId>
     <groupId>io.sapl</groupId>
-    <version>4.0.0</version>
+    <version>5.0.0-SNAPSHOT</version>
     <relativePath>pom.xml</relativePath>
   </parent>
   <modelVersion>4.0.0</modelVersion>
@@ -633,7 +633,7 @@
     <extension.name>sapl-hivemq-extension</extension.name>
     <source.document.name>README.adoc</source.document.name>
     <maven.compiler.target>${java.version}</maven.compiler.target>
-    <sapl.version>4.0.0</sapl.version>
+    <sapl.version>5.0.0-SNAPSHOT</sapl.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <skipTests>true</skipTests>
     <extension.author>Nils Mahnken</extension.author>
