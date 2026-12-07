@@ -32,7 +32,7 @@ import com.hivemq.extension.sdk.api.parameter.ExtensionStartOutput;
 import com.hivemq.extension.sdk.api.parameter.ExtensionStopInput;
 import com.hivemq.extension.sdk.api.parameter.ExtensionStopOutput;
 
-import io.sapl.api.pdp.PolicyDecisionPoint;
+import io.sapl.reactive.api.pdp.ReactivePolicyDecisionPoint;
 import io.sapl.mqtt.pep.cache.MqttClientState;
 import lombok.extern.slf4j.Slf4j;
 
@@ -43,7 +43,7 @@ import lombok.extern.slf4j.Slf4j;
 public class HivemqPepExtensionMain implements ExtensionMain {
 
     private String                                       policiesPath;
-    private PolicyDecisionPoint                          pdp;
+    private ReactivePolicyDecisionPoint                  pdp;
     private final String                                 saplExtensionConfigPath;
     private final ConcurrentMap<String, MqttClientState> mqttClientCache;
 
@@ -94,7 +94,7 @@ public class HivemqPepExtensionMain implements ExtensionMain {
      * @param saplExtensionConfigPath path to the extension configuration file
      * @param pdp used by the pep to request authorization decisions
      */
-    public HivemqPepExtensionMain(String saplExtensionConfigPath, PolicyDecisionPoint pdp) {
+    public HivemqPepExtensionMain(String saplExtensionConfigPath, ReactivePolicyDecisionPoint pdp) {
         this(saplExtensionConfigPath, pdp, null);
     }
 
@@ -106,7 +106,7 @@ public class HivemqPepExtensionMain implements ExtensionMain {
      * @param mqttClientCache used to cache the state of different enforcements
      */
     public HivemqPepExtensionMain(String saplExtensionConfigPath,
-            PolicyDecisionPoint pdp,
+            ReactivePolicyDecisionPoint pdp,
             ConcurrentMap<String, MqttClientState> mqttClientCache) {
         this.pdp                     = pdp;
         this.saplExtensionConfigPath = saplExtensionConfigPath;
@@ -137,9 +137,9 @@ public class HivemqPepExtensionMain implements ExtensionMain {
     private void startMqttPep(ExtensionStartInput extensionStartInput, ExtensionStartOutput extensionStartOutput) {
         File extensionHomeFolder = extensionStartInput.getExtensionInformation().getExtensionHomeFolder();
         try {
-            var                 saplMqttExtensionConfig = getSaplMqttExtensionConfig(extensionHomeFolder,
+            var                         saplMqttExtensionConfig = getSaplMqttExtensionConfig(extensionHomeFolder,
                     saplExtensionConfigPath);
-            PolicyDecisionPoint constructedPdp          = Objects.requireNonNullElse(this.pdp,
+            ReactivePolicyDecisionPoint constructedPdp          = Objects.requireNonNullElse(this.pdp,
                     buildPdp(saplMqttExtensionConfig, extensionHomeFolder, policiesPath));
 
             log.info("Using following sapl mqtt extension config: {}", saplMqttExtensionConfig);

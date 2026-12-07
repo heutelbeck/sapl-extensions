@@ -85,7 +85,7 @@ import com.hivemq.extension.sdk.api.services.subscription.SubscriptionStore;
 import io.sapl.api.pdp.AuthorizationDecision;
 import io.sapl.api.pdp.IdentifiableAuthorizationDecision;
 import io.sapl.api.pdp.MultiAuthorizationSubscription;
-import io.sapl.api.pdp.PolicyDecisionPoint;
+import io.sapl.reactive.api.pdp.ReactivePolicyDecisionPoint;
 import io.sapl.mqtt.pep.cache.MqttClientState;
 import io.sapl.mqtt.pep.config.SaplMqttExtensionConfig;
 import io.sapl.mqtt.pep.util.SaplSubscriptionUtility;
@@ -119,7 +119,7 @@ class MqttActionUnitIT {
                         subscriptionClientMqttConnectionSaplSubscriptionId, AuthorizationDecision.PERMIT)))
                 .doOnCancel(() -> isCanceled.set(true));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(subscriptionClientConnectionDecisionFlux);
 
@@ -149,7 +149,7 @@ class MqttActionUnitIT {
                         subscriptionClientMqttConnectionSaplSubscriptionId, AuthorizationDecision.DENY)))
                 .doOnCancel(() -> isCanceled.set(true));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(subscriptionClientConnectionDecisionFlux);
 
@@ -221,7 +221,7 @@ class MqttActionUnitIT {
                                 AuthorizationDecision.PERMIT)))
                 .doOnCancel(() -> isCanceledPublishClientMqttPublish.set(true));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(subscriptionClientMqttConnectionDecisionFlux)
                 .thenReturn(publishClientMqttConnectionDecisionFlux)
@@ -262,7 +262,7 @@ class MqttActionUnitIT {
                 .mergeWith(Flux.just(IdentifiableAuthorizationDecision.INDETERMINATE))
                 .doOnCancel(() -> isCanceled.set(true));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(subscriptionClientConnectionDecisionFlux);
 
@@ -300,7 +300,7 @@ class MqttActionUnitIT {
                         subscriptionClientMqttConnectionSaplSubscriptionId, AuthorizationDecision.PERMIT)))
                 .mergeWith(emitterIdentAuthzDecision.asFlux()).doOnCancel(() -> isCanceled.set(true));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(subscriptionClientConnectionDecisionFlux);
 
@@ -351,7 +351,7 @@ class MqttActionUnitIT {
                 .mergeWith(Flux.just(new IdentifiableAuthorizationDecision(publishClientMqttPublishSaplSubscriptionId,
                         AuthorizationDecision.PERMIT)));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(subscriptionClientConnectionDecisionFlux).thenReturn(publishClientConnectionDecisionFlux)
                 .thenReturn(subscriptionClientMqttSubscriptionDecisionFlux)
@@ -425,7 +425,7 @@ class MqttActionUnitIT {
                 .mergeWith(Flux.just(new IdentifiableAuthorizationDecision(publishClientMqttPublishSaplSubscriptionId,
                         AuthorizationDecision.PERMIT)));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(secondSubscriptionClientConnectionDecisionFlux)
                 .thenReturn(subscriptionClientConnectionDecisionFlux).thenReturn(publishClientConnectionDecisionFlux)
@@ -480,7 +480,7 @@ class MqttActionUnitIT {
                         subscriptionClientMqttConnectionSaplSubscriptionId, AuthorizationDecision.NOT_APPLICABLE)))
                 .doOnCancel(() -> isCanceled.set(true));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(subscriptionClientConnectionDecisionFlux);
 
@@ -508,10 +508,10 @@ class MqttActionUnitIT {
         AtomicBoolean                           isCanceled                               = new AtomicBoolean(false);
         Flux<IdentifiableAuthorizationDecision> subscriptionClientConnectionDecisionFlux = Flux
                 .<IdentifiableAuthorizationDecision>never()
-                .mergeWith(Flux.just(new IdentifiableAuthorizationDecision(null, AuthorizationDecision.NOT_APPLICABLE)))
+                .mergeWith(Flux.just(new IdentifiableAuthorizationDecision("", AuthorizationDecision.NOT_APPLICABLE)))
                 .doOnCancel(() -> isCanceled.set(true));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(subscriptionClientConnectionDecisionFlux);
 
@@ -549,7 +549,7 @@ class MqttActionUnitIT {
                         subscriptionClientMqttConnectionSaplSubscriptionId, AuthorizationDecision.PERMIT)))
                 .mergeWith(emitterIdentAuthzDecision.asFlux()).doOnCancel(() -> isCanceled.set(true));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(subscriptionClientConnectionDecisionFlux);
 
@@ -587,7 +587,7 @@ class MqttActionUnitIT {
         ClientService           clientServiceMock           = mock(ClientService.class);
 
         // mock pdp
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class))).thenReturn(Flux.never());
 
         // mock unSubAck interceptor
@@ -654,7 +654,7 @@ class MqttActionUnitIT {
                         subscriptionClientMqttSubscriptionSaplSubscriptionId, AuthorizationDecision.PERMIT)))
                 .doOnSubscribe(sub -> isSubscribed.set(true));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(subscriptionClientMqttConnectionDecisionFlux)
                 .thenReturn(subscriptionClientMqttSubscriptionDecisionFlux);
@@ -715,7 +715,7 @@ class MqttActionUnitIT {
                                 AuthorizationDecision.PERMIT)))
                 .doOnSubscribe(sub -> isSubscribed.set(true));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(publishClientMqttConnectionDecisionFlux)
                 .thenReturn(publishClientMqttSubscriptionDecisionFlux);
@@ -767,7 +767,7 @@ class MqttActionUnitIT {
                 .<IdentifiableAuthorizationDecision>never().mergeWith(Flux.just(new IdentifiableAuthorizationDecision(
                         publishClientMqttConnectionSaplSubscriptionId, AuthorizationDecision.PERMIT)));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(publishClientMqttConnectionDecisionFlux);
 
@@ -811,7 +811,7 @@ class MqttActionUnitIT {
                         publishClientMqttConnectionSaplSubscriptionId, AuthorizationDecision.PERMIT)))
                 .doOnNext(authzDecision -> isAuthzDecisionEmitted.set(true));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(publishClientMqttConnectionDecisionFlux);
 
@@ -857,7 +857,7 @@ class MqttActionUnitIT {
                         publishClientMqttSubscriptionSaplSubscriptionId, AuthorizationDecision.PERMIT)))
                 .doOnNext(authzDecision -> isAuthzDecisionEmitted.set(true));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(publishClientMqttConnectionDecisionFlux)
                 .thenReturn(publishClientMqttSubscriptionDecisionFlux);
@@ -909,7 +909,7 @@ class MqttActionUnitIT {
                         subscriptionClientMqttSubscriptionSaplSubscriptionId, AuthorizationDecision.PERMIT)))
                 .doOnNext(authzDecision -> isAuthzDecisionEmitted.set(true));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(subscriptionClientMqttConnectionDecisionFlux)
                 .thenReturn(subscriptionClientMqttSubscriptionDecisionFlux);
@@ -970,7 +970,7 @@ class MqttActionUnitIT {
                 .mergeWith(Flux.just(IdentifiableAuthorizationDecision.INDETERMINATE))
                 .doOnNext(authzDecision -> isAuthzDecisionEmitted.set(true));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(publishClientMqttConnectionDecisionFlux)
                 .thenReturn(publishClientMqttSubscriptionDecisionFlux).thenReturn(publishClientMqttPublishDecisionFlux);
@@ -1019,7 +1019,7 @@ class MqttActionUnitIT {
                                                                                                     throw new CancellationException();
                                                                                                 });
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(publishClientMqttConnectionDecisionFlux);
 
@@ -1057,7 +1057,7 @@ class MqttActionUnitIT {
                 .<IdentifiableAuthorizationDecision>never().mergeWith(Flux.just(new IdentifiableAuthorizationDecision(
                         publishClientMqttConnectionSaplSubscriptionId, AuthorizationDecision.PERMIT)));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(publishClientMqttConnectionDecisionFlux);
 
@@ -1116,7 +1116,7 @@ class MqttActionUnitIT {
                         new IdentifiableAuthorizationDecision(subscriptionClientMqttSecondSaplSubscriptionId,
                                 AuthorizationDecision.PERMIT)));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(subscriptionClientMqttConnectionDecisionFlux)
                 .thenReturn(subscriptionClientMqttSubscriptionDecisionFlux)

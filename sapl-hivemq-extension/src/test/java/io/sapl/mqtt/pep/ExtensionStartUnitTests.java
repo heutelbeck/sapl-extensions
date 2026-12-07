@@ -55,7 +55,7 @@ import com.hivemq.extensions.services.subscription.TopicSubscriptionImpl;
 import com.hivemq.mqtt.message.subscribe.Topic;
 
 import io.sapl.api.pdp.MultiAuthorizationSubscription;
-import io.sapl.api.pdp.PolicyDecisionPoint;
+import io.sapl.reactive.api.pdp.ReactivePolicyDecisionPoint;
 import io.sapl.mqtt.pep.cache.MqttClientState;
 import io.sapl.mqtt.pep.config.SaplMqttExtensionConfig;
 import io.sapl.mqtt.pep.details.MqttSaplId;
@@ -76,7 +76,7 @@ class ExtensionStartUnitTests {
         var initializerRegistryMock     = mock(InitializerRegistry.class);
 
         // mock pdp
-        var pdpMock = mock(PolicyDecisionPoint.class);
+        var pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class))).thenReturn(Flux.never());
 
         // mocking existing connection
@@ -120,7 +120,7 @@ class ExtensionStartUnitTests {
         var initializerRegistryMock     = mock(InitializerRegistry.class);
 
         // mock pdp
-        var pdpMock = mock(PolicyDecisionPoint.class);
+        var pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class))).thenReturn(Flux.never());
 
         // mocking existing client session
@@ -158,7 +158,7 @@ class ExtensionStartUnitTests {
         var clientServiceMock           = mock(ClientService.class);
 
         // mock pdp
-        var pdpMock = mock(PolicyDecisionPoint.class);
+        var pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class))).thenReturn(Flux.never());
 
         // mock hivemq server information

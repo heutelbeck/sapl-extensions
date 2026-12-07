@@ -129,6 +129,10 @@
 		</dependency>
 		<dependency>
 			<groupId>io.sapl</groupId>
+			<artifactId>sapl-pdp-reactive</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.sapl</groupId>
 			<artifactId>mqtt-functions</artifactId>
 		</dependency>
 		<dependency>
@@ -434,6 +438,12 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-failsafe-plugin</artifactId>
+				<configuration>
+					<!-- Each test class starts its own embedded brokers, and the HiveMQ
+					     extension services are static in the JVM. A JVM per class keeps a
+					     class from reaching the stopped brokers of the classes before it. -->
+					<reuseForks>false</reuseForks>
+				</configuration>
 			</plugin>
 			<plugin>
 				<?m2e ignore?>

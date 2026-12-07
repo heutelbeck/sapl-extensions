@@ -23,6 +23,7 @@ import static io.sapl.mqtt.pep.MqttPep.SUBSCRIBE_AUTHZ_ACTION;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
@@ -222,8 +223,11 @@ public class SaplSubscriptionUtility {
                                                                                                             // encoded
             lastWillPayloadFormatted = JSON.stringNode(new String(lastWillPayload.array(), StandardCharsets.UTF_8));
         } else {
+            // A payload that is not text reaches the policies as Base64 text, since a
+            // subscription holds only JSON values.
             var lastWillPayloadBytes = new byte[lastWillPayload.remaining()];
-            lastWillPayloadFormatted = JSON.binaryNode(lastWillPayloadBytes);
+            lastWillPayload.duplicate().get(lastWillPayloadBytes);
+            lastWillPayloadFormatted = JSON.stringNode(Base64.getEncoder().encodeToString(lastWillPayloadBytes));
         }
         return lastWillPayloadFormatted;
     }

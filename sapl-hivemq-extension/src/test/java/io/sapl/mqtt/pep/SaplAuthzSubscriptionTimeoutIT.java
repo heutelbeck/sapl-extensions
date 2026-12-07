@@ -54,7 +54,7 @@ import com.hivemq.embedded.EmbeddedHiveMQ;
 import io.sapl.api.pdp.AuthorizationDecision;
 import io.sapl.api.pdp.IdentifiableAuthorizationDecision;
 import io.sapl.api.pdp.MultiAuthorizationSubscription;
-import io.sapl.api.pdp.PolicyDecisionPoint;
+import io.sapl.reactive.api.pdp.ReactivePolicyDecisionPoint;
 import io.sapl.mqtt.pep.cache.MqttClientState;
 import io.sapl.mqtt.pep.util.SaplSubscriptionUtility;
 import reactor.core.publisher.Flux;
@@ -96,8 +96,8 @@ class SaplAuthzSubscriptionTimeoutIT {
                 .mergeWith(Flux.just(new IdentifiableAuthorizationDecision(
                         publishClientMqttConnectionSaplSubscriptionId, AuthorizationDecision.PERMIT)))
                 .doOnCancel(() -> isCanceledPublishClientMqttPublishDecisionFlux.set(true));
-        PolicyDecisionPoint                     pdpMock                                        = mock(
-                PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint             pdpMock                                        = mock(
+                ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class))).thenReturn(publishClientConnectionDecisionFlux)
                 .thenReturn(publishClientMqttPublishDecisionFlux).thenReturn(publishClientConnectionDecisionFlux);
 
@@ -150,8 +150,8 @@ class SaplAuthzSubscriptionTimeoutIT {
                         new IdentifiableAuthorizationDecision(publishClientMqttPublishSaplSubscriptionId,
                                 AuthorizationDecision.PERMIT)))
                 .doOnCancel(() -> isCanceledPublishClientMqttPublishDecisionFlux.set(true));
-        PolicyDecisionPoint                     pdpMock                                        = mock(
-                PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint             pdpMock                                        = mock(
+                ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class))).thenReturn(publishClientConnectionDecisionFlux)
                 .thenReturn(publishClientMqttPublishDecisionFlux).thenReturn(publishClientConnectionDecisionFlux);
 
@@ -198,8 +198,8 @@ class SaplAuthzSubscriptionTimeoutIT {
                         new IdentifiableAuthorizationDecision(publishClientMqttPublishSaplSubscriptionId,
                                 AuthorizationDecision.DENY)))
                 .doOnCancel(() -> isCanceledPublishClientMqttPublishDecisionFlux.set(true));
-        PolicyDecisionPoint                     pdpMock                                        = mock(
-                PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint             pdpMock                                        = mock(
+                ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class))).thenReturn(publishClientConnectionDecisionFlux)
                 .thenReturn(publishClientMqttPublishDecisionFlux).thenReturn(publishClientConnectionDecisionFlux);
 
@@ -250,8 +250,8 @@ class SaplAuthzSubscriptionTimeoutIT {
                 .mergeWith(Flux.just(new IdentifiableAuthorizationDecision(
                         subscriptionClientMqttConnectionSaplSubscriptionId, AuthorizationDecision.PERMIT)))
                 .doOnCancel(() -> isCanceledSubscriptionClientMqttSubscriptionDecisionFlux.set(true));
-        PolicyDecisionPoint                     pdpMock                                                  = mock(
-                PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint             pdpMock                                                  = mock(
+                ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(subscriptionClientConnectionDecisionFlux)
                 .thenReturn(subscriptionClientMqttSubscriptionDecisionFlux)
@@ -309,7 +309,7 @@ class SaplAuthzSubscriptionTimeoutIT {
                         .delayElements(Duration.ofMillis(1000)))
                 .doOnCancel(() -> isCanceledSubscriptionClientMqttSubscriptionDecisionFlux.set(true));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(subscriptionClientConnectionDecisionFlux)
                 .thenReturn(subscriptionClientMqttSubscriptionDecisionFlux)
@@ -365,7 +365,7 @@ class SaplAuthzSubscriptionTimeoutIT {
                         .delayElements(Duration.ofMillis(1000)))
                 .doOnCancel(() -> isCanceledSubscriptionClientMqttSubscriptionDecisionFlux.set(true));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(subscriptionClientConnectionDecisionFlux)
                 .thenReturn(subscriptionClientMqttSubscriptionDecisionFlux)
@@ -414,7 +414,7 @@ class SaplAuthzSubscriptionTimeoutIT {
                                 subscriptionClientMqttSubscriptionSaplSubscriptionId, AuthorizationDecision.PERMIT)))
                 .doOnCancel(() -> isCanceledSubscriptionClientMqttSubscriptionDecisionFlux.set(true));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(subscriptionClientConnectionDecisionFlux)
                 .thenReturn(subscriptionClientMqttSubscriptionDecisionFlux)

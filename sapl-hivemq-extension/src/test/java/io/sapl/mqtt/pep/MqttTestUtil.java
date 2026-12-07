@@ -39,7 +39,7 @@ import com.hivemq.embedded.EmbeddedHiveMQ;
 import com.hivemq.extension.sdk.api.ExtensionMain;
 import com.hivemq.migration.meta.PersistenceType;
 
-import io.sapl.api.pdp.PolicyDecisionPoint;
+import io.sapl.reactive.api.pdp.ReactivePolicyDecisionPoint;
 import io.sapl.mqtt.pep.cache.MqttClientState;
 import lombok.SneakyThrows;
 import lombok.experimental.UtilityClass;
@@ -64,18 +64,18 @@ public class MqttTestUtil {
     }
 
     public static EmbeddedHiveMQ buildAndStartBroker(Path configDir, Path dataDir, Path extensionsDir,
-            PolicyDecisionPoint pdp) {
+            ReactivePolicyDecisionPoint pdp) {
         return buildAndStartBroker(configDir, dataDir, extensionsDir, new HivemqPepExtensionMain(EXTENSIONS_PATH, pdp));
     }
 
     public static EmbeddedHiveMQ buildAndStartBroker(Path configDir, Path dataDir, Path extensionsDir,
-            PolicyDecisionPoint pdp, String saplExtensionConfigPath) {
+            ReactivePolicyDecisionPoint pdp, String saplExtensionConfigPath) {
         return buildAndStartBroker(configDir, dataDir, extensionsDir,
                 new HivemqPepExtensionMain(saplExtensionConfigPath, pdp));
     }
 
     public static EmbeddedHiveMQ buildAndStartBroker(Path configDir, Path dataDir, Path extensionsDir,
-            PolicyDecisionPoint pdp, String saplExtensionConfigPath,
+            ReactivePolicyDecisionPoint pdp, String saplExtensionConfigPath,
             ConcurrentMap<String, MqttClientState> mqttClientCache) {
         return buildAndStartBroker(configDir, dataDir, extensionsDir,
                 new HivemqPepExtensionMain(saplExtensionConfigPath, pdp, mqttClientCache));

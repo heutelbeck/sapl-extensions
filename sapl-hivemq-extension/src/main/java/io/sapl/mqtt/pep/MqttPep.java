@@ -110,7 +110,7 @@ import io.sapl.api.pdp.AuthorizationSubscription;
 import io.sapl.api.pdp.Decision;
 import io.sapl.api.pdp.IdentifiableAuthorizationDecision;
 import io.sapl.api.pdp.MultiAuthorizationSubscription;
-import io.sapl.api.pdp.PolicyDecisionPoint;
+import io.sapl.reactive.api.pdp.ReactivePolicyDecisionPoint;
 import io.sapl.mqtt.pep.cache.MqttClientState;
 import io.sapl.mqtt.pep.config.SaplMqttExtensionConfig;
 import io.sapl.mqtt.pep.constraint.ConstraintDetails;
@@ -146,7 +146,7 @@ public class MqttPep {
     private static final String  ERROR_TIMEOUT_NOTICE                             = "Authorization via SAPL-MQTT-PEP timed out";
     private static final boolean DEFAULT_IS_RESUBSCRIBE_MQTT_SUBSCRIPTION_ENABLED = false;
 
-    private final PolicyDecisionPoint                    pdp;
+    private final ReactivePolicyDecisionPoint            pdp;
     private final SaplMqttExtensionConfig                saplMqttExtensionConfig;
     private final ConcurrentMap<String, MqttClientState> mqttClientCache;
 
@@ -156,7 +156,7 @@ public class MqttPep {
      * @param pdp used by the pep to request authorization decisions
      * @param saplMqttExtensionConfig contains the configuration params for the pep
      */
-    public MqttPep(PolicyDecisionPoint pdp, SaplMqttExtensionConfig saplMqttExtensionConfig) {
+    public MqttPep(ReactivePolicyDecisionPoint pdp, SaplMqttExtensionConfig saplMqttExtensionConfig) {
         this(pdp, saplMqttExtensionConfig, null);
     }
 
@@ -167,7 +167,7 @@ public class MqttPep {
      * @param saplMqttExtensionConfig contains the configuration params for the pep
      * @param mqttClientCache used to cache the state of different enforcements
      */
-    public MqttPep(PolicyDecisionPoint pdp,
+    public MqttPep(ReactivePolicyDecisionPoint pdp,
             SaplMqttExtensionConfig saplMqttExtensionConfig,
             ConcurrentMap<String, MqttClientState> mqttClientCache) {
         this.pdp                     = pdp;

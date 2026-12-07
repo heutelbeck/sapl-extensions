@@ -69,7 +69,7 @@ import io.sapl.api.pdp.AuthorizationDecision;
 import io.sapl.api.pdp.Decision;
 import io.sapl.api.pdp.IdentifiableAuthorizationDecision;
 import io.sapl.api.pdp.MultiAuthorizationSubscription;
-import io.sapl.api.pdp.PolicyDecisionPoint;
+import io.sapl.reactive.api.pdp.ReactivePolicyDecisionPoint;
 import io.sapl.mqtt.pep.MqttPep;
 import io.sapl.mqtt.pep.util.SaplSubscriptionUtility;
 import reactor.core.publisher.Flux;
@@ -118,7 +118,7 @@ class ConstraintHandlingIT {
                         new IdentifiableAuthorizationDecision(subscriptionClientMqttPublishSaplSubscriptionId,
                                 AuthorizationDecision.PERMIT)));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(subscriptionClientConnectionDecisionFlux)
                 .thenReturn(subscriptionClientMqttSubscriptionDecisionFlux)
@@ -195,7 +195,7 @@ class ConstraintHandlingIT {
                 new IdentifiableAuthorizationDecision(publishClientMqttPublishSaplSubscriptionId,
                         AuthorizationDecision.PERMIT));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(subscriptionClientConnectionDecisionFlux).thenReturn(publishClientConnectionDecisionFlux)
                 .thenReturn(subscriptionClientMqttSubscriptionDecisionFlux)
@@ -251,7 +251,7 @@ class ConstraintHandlingIT {
                         new AuthorizationDecision(Decision.PERMIT, illegalConstraint, Value.EMPTY_ARRAY,
                                 Value.UNDEFINED)));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(subscriptionClientConnectionDecisionFlux)
                 .thenReturn(subscriptionClientMqttSubscriptionDecisionFlux);
@@ -287,7 +287,7 @@ class ConstraintHandlingIT {
                         new AuthorizationDecision(Decision.PERMIT, illegalConstraint, Value.EMPTY_ARRAY,
                                 Value.UNDEFINED)));
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(subscriptionClientConnectionDecisionFlux);
 
@@ -326,7 +326,7 @@ class ConstraintHandlingIT {
         Sinks.Many<IdentifiableAuthorizationDecision> emitterUndefined                         = Sinks.many()
                 .multicast().directAllOrNothing();
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class)))
                 .thenReturn(subscriptionClientConnectionDecisionFlux)
                 .thenReturn(emitterUndefined.asFlux().doOnCancel(() -> wasCanceled.set(true)));

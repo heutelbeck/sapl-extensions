@@ -50,7 +50,7 @@ import com.hivemq.embedded.EmbeddedHiveMQ;
 import io.sapl.api.pdp.AuthorizationDecision;
 import io.sapl.api.pdp.IdentifiableAuthorizationDecision;
 import io.sapl.api.pdp.MultiAuthorizationSubscription;
-import io.sapl.api.pdp.PolicyDecisionPoint;
+import io.sapl.reactive.api.pdp.ReactivePolicyDecisionPoint;
 import io.sapl.mqtt.pep.util.SaplSubscriptionUtility;
 import reactor.core.publisher.Flux;
 
@@ -68,7 +68,7 @@ class MqttActionEnforcementTimeoutIT {
         // GIVEN
         Flux<IdentifiableAuthorizationDecision> mqttConnectionDecisionFlux = Flux.never();
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class))).thenReturn(mqttConnectionDecisionFlux);
 
         String              connectClientId    = "connectClient";
@@ -99,7 +99,7 @@ class MqttActionEnforcementTimeoutIT {
                         AuthorizationDecision.PERMIT));
         Flux<IdentifiableAuthorizationDecision> mqttSubscriptionDecisionFlux = Flux.never();
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class))).thenReturn(mqttConnectionDecisionFlux)
                 .thenReturn(mqttSubscriptionDecisionFlux);
 
@@ -131,7 +131,7 @@ class MqttActionEnforcementTimeoutIT {
                         AuthorizationDecision.PERMIT));
         Flux<IdentifiableAuthorizationDecision> mqttPublishDecisionFlux    = Flux.never();
 
-        PolicyDecisionPoint pdpMock = mock(PolicyDecisionPoint.class);
+        ReactivePolicyDecisionPoint pdpMock = mock(ReactivePolicyDecisionPoint.class);
         when(pdpMock.decide(any(MultiAuthorizationSubscription.class))).thenReturn(mqttConnectionDecisionFlux)
                 .thenReturn(mqttPublishDecisionFlux);
 

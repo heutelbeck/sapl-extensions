@@ -25,6 +25,7 @@ import static org.mockito.Mockito.when;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
@@ -46,6 +47,7 @@ import com.hivemq.extension.sdk.api.services.admin.LicenseInformation;
 import io.sapl.api.model.NullValue;
 import io.sapl.api.model.ObjectValue;
 import io.sapl.api.model.TextValue;
+import io.sapl.api.model.Value;
 import io.sapl.mqtt.pep.cache.MqttClientState;
 import lombok.NonNull;
 
@@ -112,6 +114,38 @@ class SaplSubscriptionUtilityTests {
             // THEN
             assertThat(((ObjectValue) authzSubscription.action()).get(ENVIRONMENT_LAST_WILL_LAST_WILL_PAYLOAD))
                     .isInstanceOf(TextValue.class);
+        }
+    }
+
+    @Test
+    void when_buildingAuthzSubscriptionAndLastWillPayloadIsNotUTF8_then_setBase64TextAsLastWillPayloadInAuthzSubscription() {
+        // GIVEN
+        var mqttClientStateMock   = mock(MqttClientState.class);
+        var simpleAuthInputMock   = mock(SimpleAuthInput.class);
+        var connectPacketMock     = mock(ConnectPacket.class);
+        var willPublishPacketMock = mock(WillPublishPacket.class);
+        var payload               = new byte[] { 0, 1, (byte) 0xFF };
+        when(willPublishPacketMock.getPayloadFormatIndicator()).thenReturn(Optional.empty());
+        when(willPublishPacketMock.getPayload()).thenReturn(Optional.of(ByteBuffer.wrap(payload).asReadOnlyBuffer()));
+        when(willPublishPacketMock.getQos()).thenReturn(Qos.AT_MOST_ONCE);
+        when(connectPacketMock.getWillPublish()).thenReturn(Optional.of(willPublishPacketMock));
+        when(connectPacketMock.getCleanStart()).thenReturn(Boolean.TRUE);
+        when(simpleAuthInputMock.getConnectPacket()).thenReturn(connectPacketMock);
+        mockConnectionInformation(simpleAuthInputMock);
+
+        var adminServiceMock = mockAdminService();
+
+        try (var servicesMockedStatic = mockStatic(Services.class)) {
+            servicesMockedStatic.when(Services::adminService).thenReturn(adminServiceMock);
+
+            // WHEN
+            var authzSubscription = SaplSubscriptionUtility
+                    .buildSaplAuthzSubscriptionForMqttConnection(mqttClientStateMock, simpleAuthInputMock);
+
+            // THEN
+            assertThat(authzSubscription.action()).isInstanceOfSatisfying(ObjectValue.class,
+                    action -> assertThat(action.get(ENVIRONMENT_LAST_WILL_LAST_WILL_PAYLOAD))
+                            .isEqualTo(Value.of(Base64.getEncoder().encodeToString(payload))));
         }
     }
 
