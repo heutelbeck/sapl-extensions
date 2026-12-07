@@ -42,9 +42,9 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class HivemqPepExtensionMain implements ExtensionMain {
 
-    static final String ERROR_PEP_START_FAILED = "The initialisation of the mqtt policy enforcement point failed. The broker refuses every client: {}";
+    static final String ERROR_PEP_START_FAILED = "The initialization of the MQTT policy enforcement point failed. The broker refuses every client: {}";
     static final String ERROR_REFUSAL_FAILED   = "The broker cannot be made to refuse every client: {}";
-    static final String ERROR_START_PREVENTED  = "The mqtt policy enforcement point could not start and could not refuse the clients.";
+    static final String ERROR_START_PREVENTED  = "The MQTT policy enforcement point could not start and could not refuse the clients.";
 
     private String                                       policiesPath;
     private ReactivePolicyDecisionPoint                  pdp;

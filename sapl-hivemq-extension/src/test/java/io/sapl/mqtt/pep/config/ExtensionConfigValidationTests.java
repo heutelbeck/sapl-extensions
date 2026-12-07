@@ -18,21 +18,28 @@
 package io.sapl.mqtt.pep.config;
 
 import static io.sapl.mqtt.pep.config.SaplMqttExtensionConfig.DEFAULT_CONNECTION_ENFORCEMENT_TIMEOUT_MILLIS;
-import static io.sapl.mqtt.pep.config.SaplMqttExtensionConfig.DEFAULT_PDP_IMPLEMENTATION;
 import static io.sapl.mqtt.pep.config.SaplMqttExtensionConfig.DEFAULT_PUBLISH_ENFORCEMENT_TIMEOUT_MILLIS;
 import static io.sapl.mqtt.pep.config.SaplMqttExtensionConfig.DEFAULT_SUBSCRIPTION_ENFORCEMENT_TIMEOUT_MILLIS;
 import static io.sapl.mqtt.pep.config.RemotePdpConfigValidator.ERROR_HOST_REQUIRED_HTTP;
 import static io.sapl.mqtt.pep.config.SaplExtensionConfiguration.ERROR_CONFIGURATION_INVALID;
+import static io.sapl.mqtt.pep.config.SaplExtensionConfiguration.ERROR_CONFIGURATION_UNREADABLE;
 import static io.sapl.mqtt.pep.config.SaplExtensionConfiguration.ERROR_PDP_IMPLEMENTATION_INVALID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import lombok.val;
 
@@ -132,47 +139,38 @@ class ExtensionConfigValidationTests {
         assertThat(saplMqttExtensionConfig.getAuthzSubscriptionTimeoutMillis()).isEqualTo(1000);
     }
 
-    @Test
-    void when_saplExtensionConfigFileIsNotExisting_then_useDefaultConfig() {
-        // GIVEN
-        var saplExtensionConfiguration = new SaplExtensionConfiguration(new File("src/test/resources/config/illegal"));
+    @FunctionalInterface
+    interface ConfigFilePreparation {
+        void prepare(Path configFile) throws IOException;
+    }
 
-        // WHEN
-        var saplMqttExtensionConfig = saplExtensionConfiguration.getSaplMqttExtensionConfig();
+    static Stream<Arguments> unreadableConfigFiles() {
+        return Stream.of(arguments("a missing file", (ConfigFilePreparation) configFile -> {}),
+                arguments("an empty file", (ConfigFilePreparation) Files::createFile),
+                arguments("a file without read permission", (ConfigFilePreparation) configFile -> {
+                    Files.writeString(configFile, "<sapl-extension-config/>");
+                    assertThat(configFile.toFile().setReadable(false)).as("read permission removed").isTrue();
+                }));
+    }
 
-        // THEN
-        assertThat(saplMqttExtensionConfig.getPublishEnforcementTimeoutMillis())
-                .isEqualTo(DEFAULT_PUBLISH_ENFORCEMENT_TIMEOUT_MILLIS);
+    @MethodSource("unreadableConfigFiles")
+    @ParameterizedTest(name = "{0}")
+    @DisplayName("A configuration file that cannot be read keeps the extension from starting instead of falling back")
+    void whenConfigFileCannotBeReadThenConfigurationIsRefused(String description, ConfigFilePreparation preparation,
+            @TempDir Path extensionHome) throws IOException {
+        val configFile = extensionHome.resolve("sapl-extension-config.xml");
+        preparation.prepare(configFile);
+        val configuration = new SaplExtensionConfiguration(extensionHome.toFile());
+
+        assertThatThrownBy(configuration::getSaplMqttExtensionConfig).isInstanceOf(IllegalStateException.class)
+                .hasMessage(ERROR_CONFIGURATION_UNREADABLE.formatted(configFile.toFile().getAbsolutePath()));
     }
 
     @Test
-    void when_saplExtensionConfigFileIsNotReadable_then_useDefaultConfig() {
-        // GIVEN
-        var fileMock = mock(File.class);
-        when(fileMock.exists()).thenReturn(Boolean.TRUE);
-        when(fileMock.canRead()).thenReturn(Boolean.FALSE);
-        var saplExtensionConfiguration = new SaplExtensionConfiguration(fileMock);
+    @DisplayName("A configuration file that cannot be parsed keeps the extension from starting instead of falling back")
+    void whenConfigFileCannotBeParsedThenConfigurationIsRefused() {
+        val configuration = new SaplExtensionConfiguration(new File("src/test/resources/config/incorrect"));
 
-        // WHEN
-        var saplMqttExtensionConfig = saplExtensionConfiguration.readConfigFile(fileMock);
-
-        // THEN
-        assertThat(saplMqttExtensionConfig.getPdpImplementation()).isEqualTo(DEFAULT_PDP_IMPLEMENTATION);
-    }
-
-    @Test
-    void when_saplExtensionConfigFileIsEmpty_then_useDefaultConfig() {
-        // GIVEN
-        var fileMock = mock(File.class);
-        when(fileMock.exists()).thenReturn(Boolean.TRUE);
-        when(fileMock.canRead()).thenReturn(Boolean.TRUE);
-        when(fileMock.length()).thenReturn(0L);
-        var saplExtensionConfiguration = new SaplExtensionConfiguration(fileMock);
-
-        // WHEN
-        var saplMqttExtensionConfig = saplExtensionConfiguration.readConfigFile(fileMock);
-
-        // THEN
-        assertThat(saplMqttExtensionConfig.getPdpImplementation()).isEqualTo(DEFAULT_PDP_IMPLEMENTATION);
+        assertThatThrownBy(configuration::getSaplMqttExtensionConfig).isInstanceOf(IllegalStateException.class);
     }
 }

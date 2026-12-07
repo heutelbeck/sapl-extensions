@@ -17,11 +17,7 @@
  */
 package io.sapl.mqtt.pep.config;
 
-import static io.sapl.mqtt.pep.config.SaplMqttExtensionConfig.DEFAULT_EMBEDDED_PDP_POLICIES_PATH;
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
-import java.io.File;
 
 import jakarta.xml.bind.DataBindingException;
 import jakarta.xml.bind.JAXBContext;
@@ -33,32 +29,6 @@ import org.mockito.Mockito;
 
 @DisplayName("Extension config")
 class ExtensionConfigTests {
-
-    @Test
-    void when_configFileIsIncorrectlySpecified_then_usingDefaultValues() {
-        // GIVEN
-        var pathToConfig = new File("src/test/resources/config/incorrect");
-
-        // WHEN
-        var saplMqttExtensionConfiguration = new SaplExtensionConfiguration(pathToConfig);
-        var saplMqttExtensionConfig        = saplMqttExtensionConfiguration.getSaplMqttExtensionConfig();
-
-        // THEN
-        assertThat(saplMqttExtensionConfig.getEmbeddedPdpPoliciesPath()).isEqualTo(DEFAULT_EMBEDDED_PDP_POLICIES_PATH);
-    }
-
-    @Test
-    void when_configFileIsNotFoundInDirectory_then_usingDefaultValues() {
-        // GIVEN
-        var pathToConfig = new File("src/test/resources/config/incorrect/empty");
-
-        // WHEN
-        var saplMqttExtensionConfiguration = new SaplExtensionConfiguration(pathToConfig);
-        var saplMqttExtensionConfig        = saplMqttExtensionConfiguration.getSaplMqttExtensionConfig();
-
-        // THEN
-        assertThat(saplMqttExtensionConfig.isEmbeddedPdpPoliciesPathRelativeToExtensionHome()).isTrue();
-    }
 
     @Test
     void when_xmlParserCouldNotBeInitialized_then_throwException() {

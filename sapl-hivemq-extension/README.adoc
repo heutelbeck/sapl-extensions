@@ -122,7 +122,9 @@ The following settings are possible for a remote PDP:
 
 === Invalid configuration
 
-An unknown `pdp-implementation`, invalid remote PDP settings or a PDP that cannot be built keep the policy enforcement point from starting. The extension logs the reason at error level and the broker then refuses every connection, subscription and publish as not authorized. The broker stays up for diagnosis, but no client gets through until the configuration is fixed and the broker is restarted.
+A missing, empty, unreadable or unparsable `sapl-extension-config.xml`, an unknown `pdp-implementation`, invalid remote PDP settings or a PDP that cannot be built keep the policy enforcement point from starting. The extension logs the reason at error level, naming the configuration file where it is the cause, and the broker then refuses every connection, subscription and publish as not authorized. The broker stays up for diagnosis, but no client gets through until the configuration is fixed and the broker is restarted.
+
+A standalone HiveMQ CE installation ships the `hivemq-allow-all-extension`. Remove it from the `extensions` folder of HiveMQ when you install the SAPL extension. Otherwise it can grant access next to the SAPL extension.
 
 
 == Policies

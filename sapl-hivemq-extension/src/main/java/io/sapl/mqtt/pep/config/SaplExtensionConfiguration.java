@@ -36,6 +36,8 @@ import lombok.val;
 public class SaplExtensionConfiguration {
 
     static final String ERROR_CONFIGURATION_INVALID      = "The SAPL extension configuration %s is invalid: %s";
+    static final String ERROR_CONFIGURATION_NOT_PARSABLE = "The SAPL extension configuration %s cannot be parsed: %s";
+    static final String ERROR_CONFIGURATION_UNREADABLE   = "The SAPL extension configuration %s is missing, empty or cannot be read.";
     static final String ERROR_PDP_IMPLEMENTATION_INVALID = "The pdp-implementation '%s' is invalid. Valid values are embedded and remote.";
 
     private static final String SAPL_MQTT_EXTENSION_CONFIG_FILE_NAME = "sapl-extension-config.xml";
@@ -69,26 +71,25 @@ public class SaplExtensionConfiguration {
      * @param saplExtensionConfigFile the configuration file
      * @return the {@link SaplMqttExtensionConfig} object contains the
      * configurations for the pep
+     * @throws IllegalStateException if the file is missing, empty, cannot be read
+     * or cannot be parsed
+     * @throws IllegalArgumentException if the PDP settings in the file are invalid
      */
     protected SaplMqttExtensionConfig readConfigFile(File saplExtensionConfigFile) {
-        var defaultSaplMqttExtensionConfig = new SaplMqttExtensionConfig();
-        if (saplExtensionConfigFile.exists() && saplExtensionConfigFile.canRead()
-                && saplExtensionConfigFile.length() > 0) {
-            try {
-                var newSaplMqttExtensionConfig = configurationXmlParser
-                        .unmarshalExtensionConfig(saplExtensionConfigFile);
-                rejectInvalidPdpSettings(newSaplMqttExtensionConfig, saplExtensionConfigFile);
-                return validateConfig(newSaplMqttExtensionConfig, defaultSaplMqttExtensionConfig);
-            } catch (IOException e) {
-                log.warn("Could not read sapl extension configuration file, reason: {}, using default {}",
-                        e.getMessage(), defaultSaplMqttExtensionConfig);
-                return defaultSaplMqttExtensionConfig;
-            }
-        } else {
-            log.warn("Unable to read sapl extension configuration file {}, using default {}",
-                    saplExtensionConfigFile.getAbsolutePath(), defaultSaplMqttExtensionConfig);
-            return defaultSaplMqttExtensionConfig;
+        val configFilePath = saplExtensionConfigFile.getAbsolutePath();
+        if (!saplExtensionConfigFile.isFile() || !saplExtensionConfigFile.canRead()
+                || saplExtensionConfigFile.length() == 0) {
+            throw new IllegalStateException(ERROR_CONFIGURATION_UNREADABLE.formatted(configFilePath));
         }
+        final SaplMqttExtensionConfig newSaplMqttExtensionConfig;
+        try {
+            newSaplMqttExtensionConfig = configurationXmlParser.unmarshalExtensionConfig(saplExtensionConfigFile);
+        } catch (IOException e) {
+            throw new IllegalStateException(ERROR_CONFIGURATION_NOT_PARSABLE.formatted(configFilePath, e.getMessage()),
+                    e);
+        }
+        rejectInvalidPdpSettings(newSaplMqttExtensionConfig, saplExtensionConfigFile);
+        return validateConfig(newSaplMqttExtensionConfig, new SaplMqttExtensionConfig());
     }
 
     private static void rejectInvalidPdpSettings(SaplMqttExtensionConfig config, File configFile) {
