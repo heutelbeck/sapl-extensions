@@ -42,6 +42,10 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class HivemqPepExtensionMain implements ExtensionMain {
 
+    static final String ERROR_PEP_START_FAILED = "The initialisation of the mqtt policy enforcement point failed. The broker refuses every client: {}";
+    static final String ERROR_REFUSAL_FAILED   = "The broker cannot be made to refuse every client: {}";
+    static final String ERROR_START_PREVENTED  = "The mqtt policy enforcement point could not start and could not refuse the clients.";
+
     private String                                       policiesPath;
     private ReactivePolicyDecisionPoint                  pdp;
     private final String                                 saplExtensionConfigPath;
@@ -139,15 +143,24 @@ public class HivemqPepExtensionMain implements ExtensionMain {
         try {
             var                         saplMqttExtensionConfig = getSaplMqttExtensionConfig(extensionHomeFolder,
                     saplExtensionConfigPath);
-            ReactivePolicyDecisionPoint constructedPdp          = Objects.requireNonNullElse(this.pdp,
-                    buildPdp(saplMqttExtensionConfig, extensionHomeFolder, policiesPath));
+            ReactivePolicyDecisionPoint constructedPdp          = Objects.requireNonNullElseGet(this.pdp,
+                    () -> buildPdp(saplMqttExtensionConfig, extensionHomeFolder, policiesPath));
 
             log.info("Using following sapl mqtt extension config: {}", saplMqttExtensionConfig);
             MqttPep mqttPep = new MqttPep(constructedPdp, saplMqttExtensionConfig, mqttClientCache);
             mqttPep.startEnforcement();
         } catch (Exception e) {
-            extensionStartOutput.preventExtensionStartup("A critical failure during extension startup occurred. "
-                    + "The initialisation of the mqtt policy enforcement point failed.");
+            log.error(ERROR_PEP_START_FAILED, e.getMessage());
+            refuseAllClients(extensionStartOutput);
+        }
+    }
+
+    private static void refuseAllClients(ExtensionStartOutput extensionStartOutput) {
+        try {
+            DenyAllEnforcement.register();
+        } catch (Exception e) {
+            log.error(ERROR_REFUSAL_FAILED, e.getMessage());
+            extensionStartOutput.preventExtensionStartup(ERROR_START_PREVENTED);
         }
     }
 }

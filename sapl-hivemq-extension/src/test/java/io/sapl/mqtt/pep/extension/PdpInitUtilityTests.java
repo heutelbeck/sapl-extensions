@@ -23,6 +23,7 @@ import static io.sapl.mqtt.pep.util.SaplSubscriptionUtility.ENVIRONMENT_CLIENT_I
 import static io.sapl.mqtt.pep.util.SaplSubscriptionUtility.ENVIRONMENT_TOPIC;
 import static io.sapl.mqtt.pep.util.SaplSubscriptionUtility.ENVIRONMENT_USER_NAME;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 import java.io.File;
@@ -37,6 +38,8 @@ import io.sapl.api.pdp.AuthorizationSubscription;
 import io.sapl.api.pdp.Decision;
 import io.sapl.mqtt.pep.config.SaplMqttExtensionConfig;
 import io.sapl.pdp.PolicyDecisionPointBuilder;
+import io.sapl.pdp.remote.RemoteHttpReactivePolicyDecisionPoint;
+import lombok.val;
 
 @DisplayName("PDP init utility")
 class PdpInitUtilityTests {
@@ -44,16 +47,14 @@ class PdpInitUtilityTests {
     private static final JsonNodeFactory JSON = JsonNodeFactory.instance;
 
     @Test
-    void when_wrongTypeOfPdpImplementationSpecified_then_doNotBuildPdp() {
-        // GIVEN
-        var saplMqttExtensionConfigMock = Mockito.mock(SaplMqttExtensionConfig.class);
-        when(saplMqttExtensionConfigMock.getPdpImplementation()).thenReturn("false");
+    @DisplayName("An unknown pdp-implementation builds no PDP and names the implementation")
+    void whenPdpImplementationIsUnknownThenBuildingFails() {
+        val config = new SaplMqttExtensionConfig();
+        config.setPdpImplementation("false");
 
-        // WHEN
-        var pdp = PdpInitUtility.buildPdp(saplMqttExtensionConfigMock, null, null);
-
-        // THEN
-        assertThat(pdp).isNull();
+        assertThatThrownBy(() -> PdpInitUtility.buildPdp(config, null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage(PdpInitUtility.ERROR_PDP_IMPLEMENTATION_UNKNOWN.formatted("false"));
     }
 
     @Test
@@ -102,36 +103,29 @@ class PdpInitUtilityTests {
     }
 
     @Test
-    void when_buildingEmbeddedPdpThrowsException_then_returnNull() {
-        // GIVEN
-        var saplMqttExtensionConfigMock = Mockito.mock(SaplMqttExtensionConfig.class);
-        when(saplMqttExtensionConfigMock.getPdpImplementation()).thenReturn(PdpInitUtility.EMBEDDED_PDP_IDENTIFIER);
+    @DisplayName("An embedded PDP that cannot be built fails the build instead of returning no PDP")
+    void whenEmbeddedPdpCannotBeBuiltThenBuildingFails() {
+        val config = new SaplMqttExtensionConfig();
 
-        try (var pdpBuilderMock = Mockito.mockStatic(PolicyDecisionPointBuilder.class)) {
-            pdpBuilderMock.when(PolicyDecisionPointBuilder::withDefaults).thenThrow(RuntimeException.class);
+        try (val pdpBuilder = Mockito.mockStatic(PolicyDecisionPointBuilder.class)) {
+            pdpBuilder.when(PolicyDecisionPointBuilder::withDefaults)
+                    .thenThrow(new IllegalStateException("The policies cannot be loaded."));
 
-            // WHEN
-            var pdp = PdpInitUtility.buildPdp(saplMqttExtensionConfigMock, null, "/policies");
-
-            // THEN
-            assertThat(pdp).isNull();
+            assertThatThrownBy(() -> PdpInitUtility.buildPdp(config, null, "/policies"))
+                    .isInstanceOf(IllegalStateException.class).hasMessage(PdpInitUtility.ERROR_EMBEDDED_PDP_FAILED
+                            .formatted("/policies", "The policies cannot be loaded."));
         }
     }
 
     @Test
-    void when_buildingRemotePdpAndClientKeyAndSecretAreSet_then_doNotUseDefaultKeyAndSecret() {
-        // GIVEN
-        var saplMqttExtensionConfigMock = Mockito.mock(SaplMqttExtensionConfig.class);
-        when(saplMqttExtensionConfigMock.getPdpImplementation()).thenReturn(PdpInitUtility.REMOTE_PDP_IDENTIFIER);
-        when(saplMqttExtensionConfigMock.getRemotePdpClientKey()).thenReturn("key");
-        when(saplMqttExtensionConfigMock.getRemotePdpClientSecret()).thenReturn("secret");
-        when(saplMqttExtensionConfigMock.getRemotePdpBaseUrl())
-                .thenReturn(SaplMqttExtensionConfig.DEFAULT_REMOTE_PDP_BASE_URL);
+    @DisplayName("A remote pdp-implementation builds the client of a remote PDP")
+    void whenPdpImplementationIsRemoteThenRemotePdpClientIsBuilt() {
+        val config = new SaplMqttExtensionConfig();
+        config.setPdpImplementation(PdpInitUtility.REMOTE_PDP_IDENTIFIER);
+        config.setRemotePdpHost("https://pdp.example.org:8443");
+        config.setRemotePdpBearerToken("token");
 
-        // WHEN
-        var pdp = PdpInitUtility.buildPdp(saplMqttExtensionConfigMock, null, null);
-
-        // THEN
-        assertThat(pdp).isNotNull();
+        assertThat(PdpInitUtility.buildPdp(config, null, null))
+                .isInstanceOf(RemoteHttpReactivePolicyDecisionPoint.class);
     }
 }

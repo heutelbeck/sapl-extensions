@@ -17,54 +17,74 @@
  */
 package io.sapl.mqtt.pep;
 
+import static io.sapl.mqtt.pep.MqttTestUtil.POLICIES_PATH;
 import static io.sapl.mqtt.pep.MqttTestUtil.PUBLISH_MESSAGE_PAYLOAD;
+import static io.sapl.mqtt.pep.MqttTestUtil.buildAndStartBroker;
 import static io.sapl.mqtt.pep.MqttTestUtil.buildAndStartMqttClient;
 import static io.sapl.mqtt.pep.MqttTestUtil.buildMqttPublishMessage;
 import static io.sapl.mqtt.pep.MqttTestUtil.buildMqttSubscribeMessage;
 import static io.sapl.mqtt.pep.MqttTestUtil.stopBroker;
-import static org.awaitility.Awaitility.await;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 
-import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.concurrent.ExecutionException;
+import java.time.Duration;
 import java.util.concurrent.TimeUnit;
-
-import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.transform.Transformer;
-import javax.xml.transform.TransformerException;
-import javax.xml.transform.TransformerFactory;
-import javax.xml.transform.dom.DOMSource;
-import javax.xml.transform.stream.StreamResult;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.images.ImagePullPolicy;
 import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
 
 import com.hivemq.client.mqtt.MqttGlobalPublishFilter;
 import com.hivemq.client.mqtt.mqtt5.Mqtt5BlockingClient;
-import com.hivemq.client.mqtt.mqtt5.message.publish.Mqtt5Publish;
-import com.hivemq.client.mqtt.mqtt5.message.subscribe.Mqtt5Subscribe;
-import com.hivemq.embedded.EmbeddedExtension;
+import com.hivemq.client.mqtt.mqtt5.exceptions.Mqtt5ConnAckException;
+import com.hivemq.client.mqtt.mqtt5.message.connect.connack.Mqtt5ConnAckReasonCode;
 import com.hivemq.embedded.EmbeddedHiveMQ;
 
-import io.sapl.mqtt.pep.config.SaplMqttExtensionConfig;
-import lombok.SneakyThrows;
+import io.sapl.api.test.tls.TestTlsMaterial;
+import lombok.val;
 
-@Testcontainers
+@Timeout(value = 3, unit = TimeUnit.MINUTES)
+@DisplayName("Extension with a remote PDP on a SAPL node")
 class RemotePdpUsageIT {
+
+    private static final int             HTTP_PORT       = 8080;
+    private static final int             RSOCKET_PORT    = 7000;
+    private static final String          SAPL_NODE_IMAGE = System.getProperty("sapl.node.image",
+            "ghcr.io/heutelbeck/sapl-node:5.0.0-SNAPSHOT");
+    private static final ImagePullPolicy NEVER_PULL      = imageName -> false;
+    private static final Duration        STARTUP         = Duration.ofMinutes(2);
+    private static final String          STARTUP_LOG     = ".*SAPL Node ready.*\\n";
+    private static final Duration        DECISION_WAIT   = Duration.ofSeconds(30);
+
+    private static final String API_KEY         = "sapl_7A7ByyQd6U_5nTv3KXXLPiZ8JzHQywF9gww2v0iuA3j";
+    private static final String API_KEY_ENCODED = "$argon2id$v=19$m=16384,t=2,p=1$FttHTp38SkUUzUA4cA5Epg$QjzIAdvmNGP0auVlkCDpjrgr2LHeM5ul0BYLr7QKwBM";
+
+    private static final String NODE_KEY_STORE = "/pdp/tls/keystore.p12";
+    private static final String PUBLISHER      = "MQTT_CLIENT_PUBLISH";
+    private static final String SUBSCRIBER     = "MQTT_CLIENT_SUBSCRIBE";
+    private static final String TOPIC          = "topic";
+
+    @TempDir
+    static Path nodeTlsDirectory;
+    @TempDir
+    static Path otherTlsDirectory;
+
+    private static TestTlsMaterial nodeTls;
+    private static TestTlsMaterial otherTls;
 
     @TempDir
     Path dataFolder;
@@ -73,154 +93,164 @@ class RemotePdpUsageIT {
     @TempDir
     Path extensionFolder;
     @TempDir
-    Path extensionConfigDir;
+    Path extensionConfigFolder;
 
-    private EmbeddedHiveMQ      mqttBroker;
-    private Mqtt5BlockingClient publishClient;
+    private GenericContainer<?> node;
+    private EmbeddedHiveMQ      broker;
     private Mqtt5BlockingClient subscribeClient;
+    private Mqtt5BlockingClient publishClient;
 
-    private static final String EXTENSIONS_CONFIG_FILE_NAME = "sapl-extension-config.xml";
-
-    @Container
-    @SuppressWarnings("resource") // Fine for tests which are short-lived
-    static final GenericContainer<?> SAPL_SERVER_LT = new GenericContainer<>(
-            DockerImageName.parse("ghcr.io/heutelbeck/sapl-server-lt:3.0.0-snapshot"))
-            .withCopyFileToContainer(MountableFile.forHostPath("src/test/resources/policies"), "/pdp/data")
-            .withExposedPorts(8080);
-
-    @BeforeEach
-    void beforeEach() throws ParserConfigurationException, TransformerException {
-        if (!SAPL_SERVER_LT.isRunning()) {
-            SAPL_SERVER_LT.start();
-        }
-        createExtensionConfigFile(SAPL_SERVER_LT.getFirstMappedPort());
-
-        mqttBroker      = startAndBuildBrokerWithRemotePdp();
-        subscribeClient = buildAndStartMqttClient("MQTT_CLIENT_SUBSCRIBE");
-        publishClient   = buildAndStartMqttClient("MQTT_CLIENT_PUBLISH");
+    @BeforeAll
+    static void createTlsMaterial() {
+        nodeTls  = TestTlsMaterial.generate(nodeTlsDirectory);
+        otherTls = TestTlsMaterial.generate(otherTlsDirectory);
     }
 
     @AfterEach
-    void afterEach() {
-        if (publishClient.getState().isConnected()) {
-            publishClient.disconnect();
+    void stopEverything() {
+        disconnect(publishClient);
+        disconnect(subscribeClient);
+        stopBroker(broker);
+        if (node != null) {
+            node.close();
         }
-        if (subscribeClient.getState().isConnected()) {
-            subscribeClient.disconnect();
-        }
-        if (SAPL_SERVER_LT.isRunning()) {
-            SAPL_SERVER_LT.stop();
-        }
-        stopBroker(mqttBroker);
     }
 
     @Test
-    @Timeout(10)
-    void when_publishAndSubscribeForTopicPermitted_then_subscribeAndPublishTopic() throws InterruptedException {
-        // GIVEN
-        Mqtt5Subscribe subscribeMessage = buildMqttSubscribeMessage("topic");
+    @DisplayName("Over HTTPS with a bearer token and a trusted certificate, permitted publish and subscribe work")
+    void whenHttpsWithBearerTokenAndTrustedCertificateThenPermittedPublishIsReceived() throws IOException {
+        startNode();
+        startBrokerWith(httpsSettings(nodeTls));
 
-        Mqtt5Publish publishMessage = buildMqttPublishMessage("topic", false);
-
-        // WHEN
-        subscribeClient.subscribe(subscribeMessage);
-        publishClient.publish(publishMessage);
-
-        // THEN
-        Mqtt5Publish receivedMessage = subscribeClient.publishes(MqttGlobalPublishFilter.ALL).receive();
-
-        assertThat(new String(receivedMessage.getPayloadAsBytes(), StandardCharsets.UTF_8))
-                .isEqualTo(PUBLISH_MESSAGE_PAYLOAD);
-
-        // FINALLY
-        subscribeClient.unsubscribeWith().topicFilter("topic").send();
+        assertPermittedPublishIsReceived();
     }
 
     @Test
-    @Timeout(10)
-    void when_losingConnectionToPdpServer_then_DenyOnIndeterminate() {
-        // GIVEN
-        Mqtt5Subscribe subscribeMessage = buildMqttSubscribeMessage("topic");
+    @DisplayName("Over RSocket with TLS and a trusted certificate, permitted publish and subscribe work")
+    void whenRSocketWithTlsAndTrustedCertificateThenPermittedPublishIsReceived() throws IOException {
+        startNode();
+        startBrokerWith("""
+                <remote-pdp-type>rsocket</remote-pdp-type>
+                <remote-pdp-host>%s</remote-pdp-host>
+                <remote-pdp-port>%d</remote-pdp-port>
+                <remote-pdp-tls>true</remote-pdp-tls>
+                <remote-pdp-trust-certificate>%s</remote-pdp-trust-certificate>
+                <remote-pdp-bearer-token>%s</remote-pdp-bearer-token>
+                """.formatted(node.getHost(), node.getMappedPort(RSOCKET_PORT), nodeTls.certificateFile(), API_KEY));
 
-        Mqtt5Publish publishMessage = buildMqttPublishMessage("topic", 1, true);
-
-        // WHEN
-        subscribeClient.subscribe(subscribeMessage);
-        publishClient.publish(publishMessage);
-
-        SAPL_SERVER_LT.stop();
-
-        // THEN
-        await().atMost(5, TimeUnit.SECONDS).untilAsserted(() -> {
-            assertThat(SAPL_SERVER_LT.isRunning()).isFalse();
-            assertThat(subscribeClient.getState().isConnected()).isFalse();
-            assertThat(publishClient.getState().isConnected()).isFalse();
-        });
+        assertPermittedPublishIsReceived();
     }
 
-    @SneakyThrows
-    private EmbeddedHiveMQ startAndBuildBrokerWithRemotePdp() {
-        EmbeddedHiveMQ embeddedHiveMq = buildBrokerWithExtension();
-        startBrokerWithRemotePdp(embeddedHiveMq);
-        return embeddedHiveMq;
+    @Test
+    @DisplayName("Losing the PDP disconnects the clients")
+    void whenPdpIsLostThenClientsAreDisconnected() throws IOException {
+        startNode();
+        startBrokerWith(httpsSettings(nodeTls));
+        connectClients();
+        subscribeClient.subscribe(buildMqttSubscribeMessage(TOPIC));
+        publishClient.publish(buildMqttPublishMessage(TOPIC, 1, true));
+
+        node.stop();
+
+        await().atMost(DECISION_WAIT)
+                .untilAsserted(() -> assertThat(
+                        Stream.of(subscribeClient, publishClient).map(client -> client.getState().isConnected()))
+                        .containsOnly(false));
     }
 
-    private void startBrokerWithRemotePdp(EmbeddedHiveMQ embeddedHiveMq)
-            throws InterruptedException, ExecutionException {
-        embeddedHiveMq.start().get();
+    @Test
+    @DisplayName("A node whose certificate is not trusted gives no access")
+    void whenNodeCertificateIsNotTrustedThenClientCannotConnect() throws IOException {
+        startNode();
+        startBrokerWith(httpsSettings(otherTls));
+
+        assertConnectionIsNotAuthorized();
     }
 
-    private EmbeddedHiveMQ buildBrokerWithExtension() {
-        final EmbeddedExtension embeddedExtensionBuild = buildBrokerExtension();
-        return buildBroker(embeddedExtensionBuild);
+    @Test
+    @DisplayName("An invalid configuration makes the broker refuse every client")
+    void whenConfigurationIsInvalidThenClientCannotConnect() throws IOException {
+        startBrokerWith("""
+                <remote-pdp-host>http://localhost:%d</remote-pdp-host>
+                <remote-pdp-bearer-token>%s</remote-pdp-bearer-token>
+                """.formatted(HTTP_PORT, API_KEY));
+
+        assertConnectionIsNotAuthorized();
     }
 
-    private EmbeddedHiveMQ buildBroker(EmbeddedExtension embeddedExtensionBuild) {
-        return EmbeddedHiveMQ.builder().withConfigurationFolder(configFolder).withDataFolder(dataFolder)
-                .withExtensionsFolder(extensionFolder).withEmbeddedExtension(embeddedExtensionBuild).build();
+    private static void assertConnectionIsNotAuthorized() {
+        assertThatThrownBy(() -> buildAndStartMqttClient(SUBSCRIBER)).isInstanceOfSatisfying(
+                Mqtt5ConnAckException.class, refusal -> assertThat(refusal.getMqttMessage().getReasonCode())
+                        .isEqualTo(Mqtt5ConnAckReasonCode.NOT_AUTHORIZED));
     }
 
-    private EmbeddedExtension buildBrokerExtension() {
-        return EmbeddedExtension.builder().withId("SAPL-MQTT-PEP").withName("SAPL-MQTT-PEP").withVersion("1.0.0")
-                .withPriority(0).withStartPriority(1000).withAuthor("Nils Mahnken")
-                .withExtensionMain(new HivemqPepExtensionMain(extensionConfigDir.toString())).build();
+    private void startNode() {
+        node = new GenericContainer<>(DockerImageName.parse(SAPL_NODE_IMAGE)).withImagePullPolicy(NEVER_PULL)
+                .withExposedPorts(HTTP_PORT, RSOCKET_PORT).withEnv("SERVER_ADDRESS", "0.0.0.0")
+                .withEnv("SERVER_PORT", String.valueOf(HTTP_PORT))
+                .withEnv("IO_SAPL_PDP_EMBEDDED_PDPCONFIGTYPE", "DIRECTORY")
+                .withEnv("IO_SAPL_PDP_EMBEDDED_POLICIESPATH", "/pdp/data")
+                .withCopyFileToContainer(MountableFile.forHostPath(POLICIES_PATH), "/pdp/data")
+                .withEnv("SAPL_PDP_RSOCKET_ENABLED", "true")
+                .withEnv("SAPL_PDP_RSOCKET_PORT", String.valueOf(RSOCKET_PORT))
+                .withEnv("IO_SAPL_NODE_ALLOWNOAUTH", "false").withEnv("IO_SAPL_NODE_ALLOWAPIKEYAUTH", "true")
+                .withEnv("IO_SAPL_NODE_USERS_0_ID", "test-apikey-client")
+                .withEnv("IO_SAPL_NODE_USERS_0_PDPID", "default").withEnv("IO_SAPL_NODE_USERS_0_APIKEYID", "7A7ByyQd6U")
+                .withEnv("IO_SAPL_NODE_USERS_0_APIKEY", API_KEY_ENCODED)
+                .withCopyFileToContainer(MountableFile.forHostPath(nodeTls.keyStoreFile()), NODE_KEY_STORE)
+                .withEnv("SPRING_SSL_BUNDLE_JKS_SAPLBUNDLE_KEY_ALIAS", TestTlsMaterial.ALIAS)
+                .withEnv("SPRING_SSL_BUNDLE_JKS_SAPLBUNDLE_KEY_PASSWORD", TestTlsMaterial.PASSWORD)
+                .withEnv("SPRING_SSL_BUNDLE_JKS_SAPLBUNDLE_KEYSTORE_LOCATION", "file:" + NODE_KEY_STORE)
+                .withEnv("SPRING_SSL_BUNDLE_JKS_SAPLBUNDLE_KEYSTORE_PASSWORD", TestTlsMaterial.PASSWORD)
+                .withEnv("SPRING_SSL_BUNDLE_JKS_SAPLBUNDLE_KEYSTORE_TYPE", "PKCS12")
+                .withEnv("SERVER_SSL_ENABLED", "true").withEnv("SERVER_SSL_BUNDLE", "saplbundle")
+                .withEnv("SAPL_PDP_RSOCKET_SSL_BUNDLE", "saplbundle")
+                .waitingFor(Wait.forLogMessage(STARTUP_LOG, 1).withStartupTimeout(STARTUP));
+        node.start();
     }
 
-    private void createExtensionConfigFile(Integer port) throws ParserConfigurationException, TransformerException {
-        DocumentBuilderFactory documentFactory = DocumentBuilderFactory.newInstance();
+    private String httpsSettings(TestTlsMaterial trusted) {
+        return """
+                <remote-pdp-host>https://%s:%d</remote-pdp-host>
+                <remote-pdp-trust-certificate>%s</remote-pdp-trust-certificate>
+                <remote-pdp-bearer-token>%s</remote-pdp-bearer-token>
+                """.formatted(node.getHost(), node.getMappedPort(HTTP_PORT), trusted.certificateFile(), API_KEY);
+    }
 
-        DocumentBuilder documentBuilder = documentFactory.newDocumentBuilder();
+    private void startBrokerWith(String remotePdpSettings) throws IOException {
+        Files.writeString(extensionConfigFolder.resolve("sapl-extension-config.xml"), """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <sapl-extension-config>
+                <pdp-implementation>remote</pdp-implementation>
+                %s</sapl-extension-config>
+                """.formatted(remotePdpSettings));
+        broker = buildAndStartBroker(configFolder, dataFolder, extensionFolder,
+                new HivemqPepExtensionMain(extensionConfigFolder.toString()));
+    }
 
-        Document document = documentBuilder.newDocument();
+    private void connectClients() {
+        subscribeClient = buildAndStartMqttClient(SUBSCRIBER);
+        publishClient   = buildAndStartMqttClient(PUBLISHER);
+    }
 
-        // root element
-        Element root = document.createElement(SaplMqttExtensionConfig.ENVIRONMENT_ROOT_ELEMENT);
-        document.appendChild(root);
+    private void assertPermittedPublishIsReceived() {
+        connectClients();
+        try (val publishes = subscribeClient.publishes(MqttGlobalPublishFilter.ALL)) {
+            subscribeClient.subscribe(buildMqttSubscribeMessage(TOPIC));
+            publishClient.publish(buildMqttPublishMessage(TOPIC, false));
 
-        // sapl extension config elements
-        Element pdpImplementation = document.createElement(SaplMqttExtensionConfig.ENVIRONMENT_PDP_IMPLEMENTATION);
-        pdpImplementation.appendChild(document.createTextNode("remote"));
-        root.appendChild(pdpImplementation);
+            assertThat(publishes.receive(DECISION_WAIT.toSeconds(), TimeUnit.SECONDS)).hasValueSatisfying(
+                    publish -> assertThat(new String(publish.getPayloadAsBytes(), StandardCharsets.UTF_8))
+                            .isEqualTo(PUBLISH_MESSAGE_PAYLOAD));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
 
-        Element baseUrl = document.createElement(SaplMqttExtensionConfig.ENVIRONMENT_REMOTE_PDP_BASE_URL);
-        baseUrl.appendChild(document.createTextNode("http://localhost:" + port));
-        root.appendChild(baseUrl);
-
-        Element clientKey = document.createElement(SaplMqttExtensionConfig.ENVIRONMENT_REMOTE_PDP_CLIENT_KEY);
-        clientKey.appendChild(document.createTextNode("YJi7gyT5mfdKbmL"));
-        root.appendChild(clientKey);
-
-        Element clientSecret = document.createElement(SaplMqttExtensionConfig.ENVIRONMENT_REMOTE_PDP_CLIENT_SECRET);
-        clientSecret
-                .appendChild(document.createTextNode("$2a$10$Ph9bF71xYb0MK8KubWLB7e0Dpl2AfMiEUi9jrKTbFR4kkWABRb9yO"));
-        root.appendChild(clientSecret);
-
-        TransformerFactory transformerFactory = TransformerFactory.newInstance();
-        Transformer        transformer        = transformerFactory.newTransformer();
-        DOMSource          domSource          = new DOMSource(document);
-        StreamResult       streamResult       = new StreamResult(
-                new File(Path.of(extensionConfigDir.toString(), EXTENSIONS_CONFIG_FILE_NAME).toString()));
-
-        transformer.transform(domSource, streamResult);
+    private static void disconnect(Mqtt5BlockingClient client) {
+        if (client != null && client.getState().isConnected()) {
+            client.disconnect();
+        }
     }
 }

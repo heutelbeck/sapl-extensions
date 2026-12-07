@@ -20,13 +20,12 @@ package io.sapl.mqtt.pep.config;
 import static io.sapl.mqtt.pep.config.SaplMqttExtensionConfig.DEFAULT_CONNECTION_ENFORCEMENT_TIMEOUT_MILLIS;
 import static io.sapl.mqtt.pep.config.SaplMqttExtensionConfig.DEFAULT_PDP_IMPLEMENTATION;
 import static io.sapl.mqtt.pep.config.SaplMqttExtensionConfig.DEFAULT_PUBLISH_ENFORCEMENT_TIMEOUT_MILLIS;
-import static io.sapl.mqtt.pep.config.SaplMqttExtensionConfig.DEFAULT_REMOTE_PDP_BACK_OFF_FACTOR;
-import static io.sapl.mqtt.pep.config.SaplMqttExtensionConfig.DEFAULT_REMOTE_PDP_BASE_URL;
-import static io.sapl.mqtt.pep.config.SaplMqttExtensionConfig.DEFAULT_REMOTE_PDP_CLIENT_SECRET;
-import static io.sapl.mqtt.pep.config.SaplMqttExtensionConfig.DEFAULT_REMOTE_PDP_FIRST_BACK_OFF_MILLIS;
-import static io.sapl.mqtt.pep.config.SaplMqttExtensionConfig.DEFAULT_REMOTE_PDP_MAX_BACK_OFF_MILLIS;
 import static io.sapl.mqtt.pep.config.SaplMqttExtensionConfig.DEFAULT_SUBSCRIPTION_ENFORCEMENT_TIMEOUT_MILLIS;
+import static io.sapl.mqtt.pep.config.RemotePdpConfigValidator.ERROR_HOST_REQUIRED_HTTP;
+import static io.sapl.mqtt.pep.config.SaplExtensionConfiguration.ERROR_CONFIGURATION_INVALID;
+import static io.sapl.mqtt.pep.config.SaplExtensionConfiguration.ERROR_PDP_IMPLEMENTATION_INVALID;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -35,33 +34,34 @@ import java.io.File;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import lombok.val;
+
 @DisplayName("Extension config validation")
 class ExtensionConfigValidationTests {
 
     @Test
-    void when_noValidBaseUrlSpecified_then_usingDefaultUrl() {
-        // GIVEN
-        var pathToConfig = new File("src/test/resources/config/validate");
+    @DisplayName("An unknown PDP implementation keeps the extension from starting instead of falling back")
+    void whenPdpImplementationIsUnknownThenConfigurationIsRefused() {
+        val configFile    = new File("src/test/resources/config/validate/pdp-implementation");
+        val configuration = new SaplExtensionConfiguration(configFile);
+        val expected      = ERROR_CONFIGURATION_INVALID.formatted(
+                new File(configFile, "sapl-extension-config.xml").getAbsolutePath(),
+                ERROR_PDP_IMPLEMENTATION_INVALID.formatted("wrongImplementationType"));
 
-        // WHEN
-        var saplMqttExtensionConfiguration = new SaplExtensionConfiguration(pathToConfig);
-        var saplMqttExtensionConfig        = saplMqttExtensionConfiguration.getSaplMqttExtensionConfig();
-
-        // THEN
-        assertThat(saplMqttExtensionConfig.getRemotePdpBaseUrl()).isEqualTo(DEFAULT_REMOTE_PDP_BASE_URL);
+        assertThatThrownBy(configuration::getSaplMqttExtensionConfig).isInstanceOf(IllegalArgumentException.class)
+                .hasMessage(expected);
     }
 
     @Test
-    void when_noValidPdpImplementationTypeSpecified_then_usingDefaultPdpImplementationType() {
-        // GIVEN
-        var pathToConfig = new File("src/test/resources/config/validate");
+    @DisplayName("Invalid remote PDP settings keep the extension from starting instead of falling back")
+    void whenRemotePdpSettingsAreInvalidThenConfigurationIsRefused() {
+        val configFile    = new File("src/test/resources/config/validate/remote-pdp");
+        val configuration = new SaplExtensionConfiguration(configFile);
+        val expected      = ERROR_CONFIGURATION_INVALID.formatted(
+                new File(configFile, "sapl-extension-config.xml").getAbsolutePath(), ERROR_HOST_REQUIRED_HTTP);
 
-        // WHEN
-        var saplMqttExtensionConfiguration = new SaplExtensionConfiguration(pathToConfig);
-        var saplMqttExtensionConfig        = saplMqttExtensionConfiguration.getSaplMqttExtensionConfig();
-
-        // THEN
-        assertThat(saplMqttExtensionConfig.getPdpImplementation()).isEqualTo(DEFAULT_PDP_IMPLEMENTATION);
+        assertThatThrownBy(configuration::getSaplMqttExtensionConfig).isInstanceOf(IllegalArgumentException.class)
+                .hasMessage(expected);
     }
 
     @Test
@@ -104,63 +104,6 @@ class ExtensionConfigValidationTests {
         // THEN
         assertThat(saplMqttExtensionConfig.getPublishEnforcementTimeoutMillis())
                 .isEqualTo(DEFAULT_PUBLISH_ENFORCEMENT_TIMEOUT_MILLIS);
-    }
-
-    @Test
-    void when_remotePdpBackOffFactorIsSpecifiedWithLessThanOne_then_usingDefaultPdpBackOffFactor() {
-        // GIVEN
-        var pathToConfig = new File("src/test/resources/config/validate");
-
-        // WHEN
-        var saplMqttExtensionConfiguration = new SaplExtensionConfiguration(pathToConfig);
-        var saplMqttExtensionConfig        = saplMqttExtensionConfiguration.getSaplMqttExtensionConfig();
-
-        // THEN
-        assertThat(saplMqttExtensionConfig.getRemotePdpBackOffFactor()).isEqualTo(DEFAULT_REMOTE_PDP_BACK_OFF_FACTOR);
-    }
-
-    @Test
-    void when_firstRemotePdpBackOffMillisAreSpecifiedWithLessThanOne_then_usingDefaultFirstRemotePdpBackOffMillis() {
-        // GIVEN
-        var pathToConfig = new File("src/test/resources/config/validate");
-
-        // WHEN
-        var saplMqttExtensionConfiguration = new SaplExtensionConfiguration(pathToConfig);
-        var saplMqttExtensionConfig        = saplMqttExtensionConfiguration.getSaplMqttExtensionConfig();
-
-        // THEN
-        assertThat(saplMqttExtensionConfig.getRemotePdpFirstBackOffMillis())
-                .isEqualTo(DEFAULT_REMOTE_PDP_FIRST_BACK_OFF_MILLIS);
-    }
-
-    @Test
-    void when_maxRemotePdpBackOffMillisAreSpecifiedWithLessThanOne_then_usingDefaultMaxRemotePdpBackOffMillis() {
-        // GIVEN
-        var pathToConfig = new File("src/test/resources/config/validate");
-
-        // WHEN
-        var saplMqttExtensionConfiguration = new SaplExtensionConfiguration(pathToConfig);
-        var saplMqttExtensionConfig        = saplMqttExtensionConfiguration.getSaplMqttExtensionConfig();
-
-        // THEN
-        assertThat(saplMqttExtensionConfig.getRemotePdpMaxBackOffMillis())
-                .isEqualTo(DEFAULT_REMOTE_PDP_MAX_BACK_OFF_MILLIS);
-    }
-
-    @Test
-    void when_firstRemotePdpBackOffMillisAreGreaterThanMaxMillis_then_usingDefaultRemotePdpBackOffMillis() {
-        // GIVEN
-        var pathToConfig = new File("src/test/resources/config/validate/pdp-backoff");
-
-        // WHEN
-        var saplMqttExtensionConfiguration = new SaplExtensionConfiguration(pathToConfig);
-        var saplMqttExtensionConfig        = saplMqttExtensionConfiguration.getSaplMqttExtensionConfig();
-
-        // THEN
-        assertThat(saplMqttExtensionConfig.getRemotePdpMaxBackOffMillis())
-                .isEqualTo(DEFAULT_REMOTE_PDP_MAX_BACK_OFF_MILLIS);
-        assertThat(saplMqttExtensionConfig.getRemotePdpFirstBackOffMillis())
-                .isEqualTo(DEFAULT_REMOTE_PDP_FIRST_BACK_OFF_MILLIS);
     }
 
     @Test
@@ -214,7 +157,7 @@ class ExtensionConfigValidationTests {
         var saplMqttExtensionConfig = saplExtensionConfiguration.readConfigFile(fileMock);
 
         // THEN
-        assertThat(saplMqttExtensionConfig.getRemotePdpClientSecret()).isEqualTo(DEFAULT_REMOTE_PDP_CLIENT_SECRET);
+        assertThat(saplMqttExtensionConfig.getPdpImplementation()).isEqualTo(DEFAULT_PDP_IMPLEMENTATION);
     }
 
     @Test
@@ -230,6 +173,6 @@ class ExtensionConfigValidationTests {
         var saplMqttExtensionConfig = saplExtensionConfiguration.readConfigFile(fileMock);
 
         // THEN
-        assertThat(saplMqttExtensionConfig.getRemotePdpClientSecret()).isEqualTo(DEFAULT_REMOTE_PDP_CLIENT_SECRET);
+        assertThat(saplMqttExtensionConfig.getPdpImplementation()).isEqualTo(DEFAULT_PDP_IMPLEMENTATION);
     }
 }

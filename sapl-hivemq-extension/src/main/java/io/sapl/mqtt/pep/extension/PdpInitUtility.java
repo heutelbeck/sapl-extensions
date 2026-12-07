@@ -17,9 +17,6 @@
  */
 package io.sapl.mqtt.pep.extension;
 
-import static io.sapl.mqtt.pep.config.SaplMqttExtensionConfig.DEFAULT_REMOTE_PDP_CLIENT_KEY;
-import static io.sapl.mqtt.pep.config.SaplMqttExtensionConfig.DEFAULT_REMOTE_PDP_CLIENT_SECRET;
-
 import java.io.File;
 import java.nio.file.Path;
 import java.util.Objects;
@@ -28,22 +25,22 @@ import io.sapl.reactive.api.pdp.ReactivePolicyDecisionPoint;
 import io.sapl.extensions.mqtt.MqttFunctionLibrary;
 import io.sapl.mqtt.pep.config.SaplMqttExtensionConfig;
 import io.sapl.pdp.PolicyDecisionPointBuilder;
-import io.sapl.pdp.remote.RemoteHttpReactivePolicyDecisionPoint;
-import io.sapl.pdp.remote.RemotePolicyDecisionPoint;
 import io.sapl.reactive.pdp.DelegatingReactivePolicyDecisionPoint;
+import lombok.val;
 import lombok.experimental.UtilityClass;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * This utility class provides functions for initialization of an embedded or
  * remote PDP.
  */
-@Slf4j
 @UtilityClass
 public class PdpInitUtility {
 
-    static final String EMBEDDED_PDP_IDENTIFIER = "embedded";
-    static final String REMOTE_PDP_IDENTIFIER   = "remote";
+    static final String ERROR_EMBEDDED_PDP_FAILED        = "The embedded PDP with the policies in %s cannot be built: %s";
+    static final String ERROR_PDP_IMPLEMENTATION_UNKNOWN = "The pdp-implementation '%s' is unknown. No PDP can be built.";
+
+    static final String EMBEDDED_PDP_IDENTIFIER = SaplMqttExtensionConfig.PDP_IMPLEMENTATION_EMBEDDED;
+    static final String REMOTE_PDP_IDENTIFIER   = SaplMqttExtensionConfig.PDP_IMPLEMENTATION_REMOTE;
 
     /**
      * Builds an embedded or remote sapl policy decision point.
@@ -57,42 +54,30 @@ public class PdpInitUtility {
      * path is null the {@link SaplMqttExtensionConfig} respectively the extension
      * home folder will be used to extract the policy path from.
      * @return an embedded or remote sapl policy decision point
+     * @throws IllegalArgumentException if the pdp-implementation is unknown
+     * @throws IllegalStateException if the PDP cannot be built
      */
     public static ReactivePolicyDecisionPoint buildPdp(SaplMqttExtensionConfig saplMqttExtensionConfig,
             File extensionHomeFolder, String policiesPath) {
         String pdpImplementation = saplMqttExtensionConfig.getPdpImplementation();
         if (REMOTE_PDP_IDENTIFIER.equals(pdpImplementation)) {
-            return buildRemotePdp(saplMqttExtensionConfig);
+            return RemotePdpFactory.build(saplMqttExtensionConfig);
         } else if (EMBEDDED_PDP_IDENTIFIER.equals(pdpImplementation)) {
             return buildEmbeddedPdp(saplMqttExtensionConfig, extensionHomeFolder, policiesPath);
         } else {
-            return null;
+            throw new IllegalArgumentException(ERROR_PDP_IMPLEMENTATION_UNKNOWN.formatted(pdpImplementation));
         }
     }
 
     private static ReactivePolicyDecisionPoint buildEmbeddedPdp(SaplMqttExtensionConfig saplMqttExtensionConfig,
             File extensionHomeFolder, String policiesPath) {
+        val path = getPoliciesPath(saplMqttExtensionConfig, extensionHomeFolder, policiesPath);
         try {
-            var path = getPoliciesPath(saplMqttExtensionConfig, extensionHomeFolder, policiesPath);
             return new DelegatingReactivePolicyDecisionPoint(PolicyDecisionPointBuilder.withDefaults()
                     .withFunctionLibrary(new MqttFunctionLibrary()).withDirectorySource(Path.of(path)).build().pdp());
         } catch (Exception e) {
-            log.error("Failed to build embedded pdp on extension startup with following reason: {}", e.getMessage());
-            return null;
+            throw new IllegalStateException(ERROR_EMBEDDED_PDP_FAILED.formatted(path, e.getMessage()), e);
         }
-    }
-
-    private static RemoteHttpReactivePolicyDecisionPoint buildRemotePdp(
-            SaplMqttExtensionConfig saplMqttExtensionConfig) {
-        String clientKey    = saplMqttExtensionConfig.getRemotePdpClientKey();
-        String clientSecret = saplMqttExtensionConfig.getRemotePdpClientSecret();
-        warnWhenUsingDefaultConfigValuesForRemotePdp(clientKey, clientSecret);
-
-        String baseUrl   = saplMqttExtensionConfig.getRemotePdpBaseUrl();
-        var    remotePdp = RemotePolicyDecisionPoint.builder().http().baseUrl(baseUrl)
-                .basicAuth(clientKey, clientSecret).build();
-        setRemotePdpBackOff(saplMqttExtensionConfig, remotePdp);
-        return remotePdp;
     }
 
     private static String getPoliciesPath(SaplMqttExtensionConfig saplMqttExtensionConfig, File extensionHomeFolder,
@@ -108,23 +93,6 @@ public class PdpInitUtility {
                     assureRightFileSeparatorUsage(saplMqttExtensionConfig.getEmbeddedPdpPoliciesPath()));
         } else {
             return assureRightFileSeparatorUsage(saplMqttExtensionConfig.getEmbeddedPdpPoliciesPath());
-        }
-    }
-
-    private static void setRemotePdpBackOff(SaplMqttExtensionConfig saplMqttExtensionConfig,
-            RemoteHttpReactivePolicyDecisionPoint remotePdp) {
-        remotePdp.setFirstBackoffMillis(saplMqttExtensionConfig.getRemotePdpFirstBackOffMillis());
-        remotePdp.setMaxBackOffMillis(saplMqttExtensionConfig.getRemotePdpMaxBackOffMillis());
-    }
-
-    private static void warnWhenUsingDefaultConfigValuesForRemotePdp(String clientKey, String clientSecret) {
-        if (DEFAULT_REMOTE_PDP_CLIENT_KEY.equals(clientKey)) {
-            log.warn("Sapl mqtt extension is using the default key to connect to the remote pdp. "
-                    + "Due to security reason, please change the key.");
-        }
-        if (DEFAULT_REMOTE_PDP_CLIENT_SECRET.equals(clientSecret)) {
-            log.warn("Sapl mqtt extension is using the default secret to connect to the remote pdp. "
-                    + "Due to security reason, please change the key.");
         }
     }
 

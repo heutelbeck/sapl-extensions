@@ -54,7 +54,6 @@
 		<asciidoctor.version>1.5.7.1</asciidoctor.version>
 		<source.document.name>README.adoc</source.document.name>
 
-		<skipTests>true</skipTests>
 		<maven.deploy.skip>true</maven.deploy.skip>
 	</properties>
 
@@ -236,6 +235,12 @@
 		<dependency>
 			<groupId>org.junit.jupiter</groupId>
 			<artifactId>junit-jupiter-params</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>io.sapl</groupId>
+			<artifactId>sapl-api-test</artifactId>
+			<version>${sapl.version}</version>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>

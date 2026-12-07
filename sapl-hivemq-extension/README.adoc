@@ -85,12 +85,44 @@ The following settings respectively tags are possible:
 - `pdp-implementation`: Specifies the type of PDP used. It is possible to use an `embedded` PDP or a `remote` PDP.
 - `embedded-pdp-policies-path`: Specifies where the embedded PDP can find your policies.
 - `embedded-pdp-policies-path-is-relative-to-extension-home`: Specifies whether the path of your policies is to interpret from the sapl-mqtt-pep extension folder or is given as an absolute file system path.
-- `remote-pdp-base-url`: Specifies the URL to your remote PDP, e.g.: "https://localhost:8080".
-- `remote-pdp-client-key`: The client key for establishing the connection to the remote PDP.
-- `remote-pdp-client-secret`: The client secret for establishing the connection to the remote PDP.
-- `remote-pdp-first-back-off-millis`: When losing the connection to the remote PDP this time in milliseconds will be awaited before trying to reconnect.
-- `remote-pdp-max-back-off-millis`: On losing the connection to the remote PDP this value specifies the maximum duration awaited before trying to reestablish connection.
-- `remote-pdp-back-off-factor`: When trying to reconnect to the remote PDP this factor specifies how great the first backoff duration is prolonged till the max backoff duration is reached.
+
+=== Remote PDP
+
+With `pdp-implementation` set to `remote`, the extension asks a SAPL node for its decisions. The settings follow the remote PDP properties `io.sapl.pdp.remote` of the SAPL Spring Boot starter. The usual setup is HTTPS with a bearer token, the API key of the broker on the SAPL node:
+
+[source ,xml]
+----
+<sapl-extension-config>
+    <pdp-implementation>remote</pdp-implementation>
+    <remote-pdp-host>https://pdp.example.org:8443</remote-pdp-host>
+    <remote-pdp-bearer-token>the API key of this broker</remote-pdp-bearer-token>
+</sapl-extension-config>
+----
+
+If the node uses a certificate that the JVM does not trust, add `<remote-pdp-trust-certificate>` with the PEM file of that certificate.
+
+The following settings are possible for a remote PDP:
+
+- `remote-pdp-type`: The transport to the SAPL node, `http` (default) or `rsocket`.
+- `remote-pdp-host`: Required. For `http` the URL of the node, e.g. `https://pdp.example.org:8443`. For `rsocket` the host name of the node.
+- `remote-pdp-port`: The RSocket port of the node. Default `7000`.
+- `remote-pdp-socket-path`: For `rsocket`, a unix domain socket of the node to use instead of host and port.
+- `remote-pdp-tls`: For `rsocket`, connects with TLS. Default `false`.
+- `remote-pdp-trust-certificate`: A PEM file with the certificate that verifies the node. For `http` it needs an `https` host, for `rsocket` it turns on TLS.
+- `remote-pdp-ignore-certificates`: Accepts any certificate of the node. For development only. Default `false`.
+- `remote-pdp-allow-insecure-http`: Permits sending the credentials over plain `http` or RSocket without TLS. For local development only. Default `false`.
+- `remote-pdp-bearer-token`: The bearer token (API key) that authenticates the broker at the node.
+- `remote-pdp-key` and `remote-pdp-secret`: Basic authentication at the node, instead of the bearer token. Exactly one of the two authentications must be set.
+- `remote-pdp-seal-to`: A JWK file with the X25519 public key of the node. When set, the secrets of each subscription are sealed to this key before they are sent.
+- `remote-pdp-first-back-off-millis` and `remote-pdp-max-back-off-millis`: How long the client waits before it tries again after a failure, growing from the first to the max back-off. Both or neither. The defaults of the client apply when unset.
+- `remote-pdp-timeout-millis`: How long the client waits for a connection and the first decision before it decides INDETERMINATE. The default of the client applies when unset.
+- `remote-pdp-connections`: For `rsocket`, the number of connections to the node. Default `1`.
+- `remote-pdp-format`: For `rsocket`, the payload format: `auto` (default) speaks the SAPL binary format and falls back to protobuf, `binary` and `protobuf` speak only that format.
+- `remote-pdp-keep-alive-millis` and `remote-pdp-max-life-time-millis`: For `rsocket`, the keep-alive interval and the maximum lifetime without an answer. Defaults `20000` and `90000`.
+
+=== Invalid configuration
+
+An unknown `pdp-implementation`, invalid remote PDP settings or a PDP that cannot be built keep the policy enforcement point from starting. The extension logs the reason at error level and the broker then refuses every connection, subscription and publish as not authorized. The broker stays up for diagnosis, but no client gets through until the configuration is fixed and the broker is restarted.
 
 
 == Policies

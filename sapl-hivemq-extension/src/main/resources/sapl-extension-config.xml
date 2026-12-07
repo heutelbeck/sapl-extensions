@@ -24,11 +24,17 @@
 	<embedded-pdp-policies-path-is-relative-to-extension-home>
 		true
 	</embedded-pdp-policies-path-is-relative-to-extension-home>
-	<remote-pdp-base-url>https://localhost:8080</remote-pdp-base-url>
-	<remote-pdp-client-key>YJi7gyT5mfdKbmL</remote-pdp-client-key>
-	<remote-pdp-client-secret>
-		$2a$10$Ph9bF71xYb0MK8KubWLB7e0Dpl2AfMiEUi9jrKTbFR4kkWABRb9yO</remote-pdp-client-secret>
+	<!--
+		To use a remote PDP, set pdp-implementation to remote and configure the
+		connection below. The bearer token is the API key of this broker on the
+		SAPL node. If these settings are invalid, the broker refuses every client.
+
+	<remote-pdp-type>http</remote-pdp-type>
+	<remote-pdp-host>https://localhost:8443</remote-pdp-host>
+	<remote-pdp-bearer-token>the API key of this broker</remote-pdp-bearer-token>
+	<remote-pdp-trust-certificate>/path/to/node-certificate.pem</remote-pdp-trust-certificate>
 	<remote-pdp-first-back-off-millis>500</remote-pdp-first-back-off-millis>
 	<remote-pdp-max-back-off-millis>5000</remote-pdp-max-back-off-millis>
-	<remote-pdp-back-off-factor>2</remote-pdp-back-off-factor>
+	<remote-pdp-timeout-millis>5000</remote-pdp-timeout-millis>
+	-->
 </sapl-extension-config>

@@ -17,15 +17,16 @@
  */
 package io.sapl.mqtt.pep.config;
 
+import static io.sapl.mqtt.pep.config.SaplMqttExtensionConfig.PDP_IMPLEMENTATION_EMBEDDED;
+import static io.sapl.mqtt.pep.config.SaplMqttExtensionConfig.PDP_IMPLEMENTATION_REMOTE;
 import static java.lang.Math.min;
-import static org.apache.commons.validator.routines.UrlValidator.ALLOW_LOCAL_URLS;
 
 import java.io.File;
 import java.io.IOException;
-
-import org.apache.commons.validator.routines.UrlValidator;
+import java.util.List;
 
 import lombok.extern.slf4j.Slf4j;
+import lombok.val;
 
 /**
  * Used to read the sapl mqtt extension configuration file and to validate it's
@@ -33,6 +34,9 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class SaplExtensionConfiguration {
+
+    static final String ERROR_CONFIGURATION_INVALID      = "The SAPL extension configuration %s is invalid: %s";
+    static final String ERROR_PDP_IMPLEMENTATION_INVALID = "The pdp-implementation '%s' is invalid. Valid values are embedded and remote.";
 
     private static final String SAPL_MQTT_EXTENSION_CONFIG_FILE_NAME = "sapl-extension-config.xml";
 
@@ -73,6 +77,7 @@ public class SaplExtensionConfiguration {
             try {
                 var newSaplMqttExtensionConfig = configurationXmlParser
                         .unmarshalExtensionConfig(saplExtensionConfigFile);
+                rejectInvalidPdpSettings(newSaplMqttExtensionConfig, saplExtensionConfigFile);
                 return validateConfig(newSaplMqttExtensionConfig, defaultSaplMqttExtensionConfig);
             } catch (IOException e) {
                 log.warn("Could not read sapl extension configuration file, reason: {}, using default {}",
@@ -86,19 +91,29 @@ public class SaplExtensionConfiguration {
         }
     }
 
-    private SaplMqttExtensionConfig validateConfig(SaplMqttExtensionConfig newSaplMqttExtensionConfig,
-            SaplMqttExtensionConfig defaultSaplMqttExtensionConfig) {
-        validatePdpImplementationType(newSaplMqttExtensionConfig, defaultSaplMqttExtensionConfig);
-        validateTimeoutMillis(newSaplMqttExtensionConfig, defaultSaplMqttExtensionConfig);
-        validateRemotePdpBaseUrl(newSaplMqttExtensionConfig, defaultSaplMqttExtensionConfig);
-        validateRemotePdpBackOff(newSaplMqttExtensionConfig, defaultSaplMqttExtensionConfig);
-        return newSaplMqttExtensionConfig;
+    private static void rejectInvalidPdpSettings(SaplMqttExtensionConfig config, File configFile) {
+        val reasons = pdpSettingReasons(config);
+        if (!reasons.isEmpty()) {
+            throw new IllegalArgumentException(
+                    ERROR_CONFIGURATION_INVALID.formatted(configFile.getAbsolutePath(), String.join(" ", reasons)));
+        }
     }
 
-    private void validateRemotePdpBackOff(SaplMqttExtensionConfig newSaplMqttExtensionConfig,
+    private static List<String> pdpSettingReasons(SaplMqttExtensionConfig config) {
+        val pdpImplementation = config.getPdpImplementation();
+        if (PDP_IMPLEMENTATION_REMOTE.equals(pdpImplementation)) {
+            return RemotePdpConfigValidator.validate(config);
+        }
+        if (PDP_IMPLEMENTATION_EMBEDDED.equals(pdpImplementation)) {
+            return List.of();
+        }
+        return List.of(ERROR_PDP_IMPLEMENTATION_INVALID.formatted(pdpImplementation));
+    }
+
+    private SaplMqttExtensionConfig validateConfig(SaplMqttExtensionConfig newSaplMqttExtensionConfig,
             SaplMqttExtensionConfig defaultSaplMqttExtensionConfig) {
-        validateRemotePdpBackOffFactor(newSaplMqttExtensionConfig, defaultSaplMqttExtensionConfig);
-        validateRemotePdpBackOffMillis(newSaplMqttExtensionConfig, defaultSaplMqttExtensionConfig);
+        validateTimeoutMillis(newSaplMqttExtensionConfig, defaultSaplMqttExtensionConfig);
+        return newSaplMqttExtensionConfig;
     }
 
     private void validateTimeoutMillis(SaplMqttExtensionConfig newSaplMqttExtensionConfig,
@@ -107,35 +122,6 @@ public class SaplExtensionConfiguration {
         validateSubscriptionTimeoutMillis(newSaplMqttExtensionConfig, defaultSaplMqttExtensionConfig);
         validatePublishTimeoutMillis(newSaplMqttExtensionConfig, defaultSaplMqttExtensionConfig);
         validateAuthzSubscriptionTimeoutMillis(newSaplMqttExtensionConfig, defaultSaplMqttExtensionConfig);
-    }
-
-    private void validateRemotePdpBackOffMillis(SaplMqttExtensionConfig newSaplMqttExtensionConfig,
-            SaplMqttExtensionConfig defaultSaplMqttExtensionConfig) {
-        validateFirstRemotePdpBackOffMillis(newSaplMqttExtensionConfig, defaultSaplMqttExtensionConfig);
-        validateMaxRemotePdpBackOffMillis(newSaplMqttExtensionConfig, defaultSaplMqttExtensionConfig);
-        compareRemotePdpBackOffMillis(newSaplMqttExtensionConfig, defaultSaplMqttExtensionConfig);
-    }
-
-    private void validateRemotePdpBaseUrl(SaplMqttExtensionConfig newSaplMqttExtensionConfig,
-            SaplMqttExtensionConfig defaultSaplMqttExtensionConfig) {
-        var     urlValidator   = new UrlValidator(ALLOW_LOCAL_URLS);
-        boolean isBaseUrlValid = urlValidator.isValid(newSaplMqttExtensionConfig.getRemotePdpBaseUrl());
-        if (!isBaseUrlValid) {
-            log.warn("No valid url ('{}') specified for remote pdp, using default: {}",
-                    newSaplMqttExtensionConfig.getRemotePdpBaseUrl(),
-                    defaultSaplMqttExtensionConfig.getRemotePdpBaseUrl());
-            newSaplMqttExtensionConfig.setRemotePdpBaseUrl(defaultSaplMqttExtensionConfig.getRemotePdpBaseUrl());
-        }
-    }
-
-    private void validatePdpImplementationType(SaplMqttExtensionConfig newSaplMqttExtensionConfig,
-            SaplMqttExtensionConfig defaultSaplMqttExtensionConfig) {
-        if (!("embedded".equals(newSaplMqttExtensionConfig.getPdpImplementation())
-                || "remote".equals(newSaplMqttExtensionConfig.getPdpImplementation()))) {
-            log.warn("The pdp implementation must be of 'embedded' or 'remote', using default: {}",
-                    defaultSaplMqttExtensionConfig.getPdpImplementation());
-            newSaplMqttExtensionConfig.setPdpImplementation(defaultSaplMqttExtensionConfig.getPdpImplementation());
-        }
     }
 
     private void validateConnectionTimeoutMillis(SaplMqttExtensionConfig newSaplMqttExtensionConfig,
@@ -185,52 +171,6 @@ public class SaplExtensionConfiguration {
                             + "publish enforcement or of the subscription enforcement, using minimum timeout: {}",
                     minimumAuthzSubscriptionTimeout);
             newSaplMqttExtensionConfig.setAuthzSubscriptionTimeoutMillis(minimumAuthzSubscriptionTimeout);
-        }
-    }
-
-    private void validateRemotePdpBackOffFactor(SaplMqttExtensionConfig newSaplMqttExtensionConfig,
-            SaplMqttExtensionConfig defaultSaplMqttExtensionConfig) {
-        if (newSaplMqttExtensionConfig.getRemotePdpBackOffFactor() < 1) {
-            log.warn("The remote pdp backoff factor must be greater than or equal to 1, using default: {}",
-                    defaultSaplMqttExtensionConfig.getRemotePdpBackOffFactor());
-            newSaplMqttExtensionConfig
-                    .setRemotePdpBackOffFactor(defaultSaplMqttExtensionConfig.getRemotePdpBackOffFactor());
-        }
-    }
-
-    private void validateFirstRemotePdpBackOffMillis(SaplMqttExtensionConfig newSaplMqttExtensionConfig,
-            SaplMqttExtensionConfig defaultSaplMqttExtensionConfig) {
-        if (newSaplMqttExtensionConfig.getRemotePdpFirstBackOffMillis() < 1) {
-            log.warn("The first remote pdp backoff must be greater than or equal to 1, using default: {}",
-                    defaultSaplMqttExtensionConfig.getRemotePdpFirstBackOffMillis());
-            newSaplMqttExtensionConfig
-                    .setRemotePdpFirstBackOffMillis(defaultSaplMqttExtensionConfig.getRemotePdpFirstBackOffMillis());
-        }
-    }
-
-    private void validateMaxRemotePdpBackOffMillis(SaplMqttExtensionConfig newSaplMqttExtensionConfig,
-            SaplMqttExtensionConfig defaultSaplMqttExtensionConfig) {
-        if (newSaplMqttExtensionConfig.getRemotePdpMaxBackOffMillis() < 1) {
-            log.warn("The max remote pdp backoff must be greater than or equal to 1, using default: {}",
-                    defaultSaplMqttExtensionConfig.getRemotePdpMaxBackOffMillis());
-            newSaplMqttExtensionConfig
-                    .setRemotePdpMaxBackOffMillis(defaultSaplMqttExtensionConfig.getRemotePdpMaxBackOffMillis());
-        }
-    }
-
-    private void compareRemotePdpBackOffMillis(SaplMqttExtensionConfig newSaplMqttExtensionConfig,
-            SaplMqttExtensionConfig defaultSaplMqttExtensionConfig) {
-        if (newSaplMqttExtensionConfig.getRemotePdpFirstBackOffMillis() > newSaplMqttExtensionConfig
-                .getRemotePdpMaxBackOffMillis()) {
-            log.warn(
-                    "The max remote pdp backoff must be greater than or equal to the fist remote pdp backoff, "
-                            + "using default: First: '{}', Max: '{}'",
-                    defaultSaplMqttExtensionConfig.getRemotePdpFirstBackOffMillis(),
-                    defaultSaplMqttExtensionConfig.getRemotePdpMaxBackOffMillis());
-            newSaplMqttExtensionConfig
-                    .setRemotePdpFirstBackOffMillis(defaultSaplMqttExtensionConfig.getRemotePdpFirstBackOffMillis());
-            newSaplMqttExtensionConfig
-                    .setRemotePdpMaxBackOffMillis(defaultSaplMqttExtensionConfig.getRemotePdpMaxBackOffMillis());
         }
     }
 

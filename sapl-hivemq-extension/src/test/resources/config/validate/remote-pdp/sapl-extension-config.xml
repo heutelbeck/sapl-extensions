@@ -16,7 +16,6 @@
     limitations under the License.
 -->
 <sapl-extension-config>
-
-	<remote-pdp-first-back-off-millis>200</remote-pdp-first-back-off-millis>
-	<remote-pdp-max-back-off-millis>100</remote-pdp-max-back-off-millis>
+	<pdp-implementation>remote</pdp-implementation>
+	<remote-pdp-bearer-token>token</remote-pdp-bearer-token>
 </sapl-extension-config>
