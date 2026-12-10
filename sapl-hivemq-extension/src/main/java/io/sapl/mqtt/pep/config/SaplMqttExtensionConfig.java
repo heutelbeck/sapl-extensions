@@ -88,7 +88,7 @@ public class SaplMqttExtensionConfig {
     private static final String ENVIRONMENT_PDP_IMPLEMENTATION                                       = "pdp-implementation";
     private static final String ENVIRONMENT_EMBEDDED_PDP_POLICIES_PATH                               = "embedded-pdp-policies-path";
     private static final String ENVIRONMENT_IS_EMBEDDED_PDP_POLICIES_PATH_RELATIVE_TO_EXTENSION_HOME = "embedded-pdp-policies-path-is-relative-to-extension-home";
-    private static final String ENVIRONMENT_REMOTE_PDP_ALLOW_INSECURE_HTTP                           = "remote-pdp-allow-insecure-http";
+    private static final String ENVIRONMENT_REMOTE_PDP_ALLOW_INSECURE_TRANSPORT                      = "remote-pdp-allow-insecure-transport";
     private static final String ENVIRONMENT_REMOTE_PDP_BEARER_TOKEN                                  = "remote-pdp-bearer-token";
     private static final String ENVIRONMENT_REMOTE_PDP_CONNECTIONS                                   = "remote-pdp-connections";
     private static final String ENVIRONMENT_REMOTE_PDP_FIRST_BACK_OFF_MILLIS                         = "remote-pdp-first-back-off-millis";
@@ -134,7 +134,7 @@ public class SaplMqttExtensionConfig {
         this.pdpImplementation                                = other.pdpImplementation;
         this.embeddedPdpPoliciesPath                          = other.embeddedPdpPoliciesPath;
         this.isEmbeddedPdpPoliciesPathRelativeToExtensionHome = other.isEmbeddedPdpPoliciesPathRelativeToExtensionHome;
-        this.remotePdpAllowInsecureHttp                       = other.remotePdpAllowInsecureHttp;
+        this.remotePdpAllowInsecureTransport                  = other.remotePdpAllowInsecureTransport;
         this.remotePdpBearerToken                             = other.remotePdpBearerToken;
         this.remotePdpConnections                             = other.remotePdpConnections;
         this.remotePdpFirstBackOffMillis                      = other.remotePdpFirstBackOffMillis;
@@ -176,8 +176,8 @@ public class SaplMqttExtensionConfig {
     @XmlElement(name = ENVIRONMENT_IS_EMBEDDED_PDP_POLICIES_PATH_RELATIVE_TO_EXTENSION_HOME)
     private boolean isEmbeddedPdpPoliciesPathRelativeToExtensionHome = DEFAULT_IS_EMBEDDED_PDP_POLICIES_PATH_RELATIVE_TO_EXTENSION_HOME;
 
-    @XmlElement(name = ENVIRONMENT_REMOTE_PDP_ALLOW_INSECURE_HTTP)
-    private boolean remotePdpAllowInsecureHttp;
+    @XmlElement(name = ENVIRONMENT_REMOTE_PDP_ALLOW_INSECURE_TRANSPORT)
+    private boolean remotePdpAllowInsecureTransport;
 
     @ToString.Exclude
     @XmlElement(name = ENVIRONMENT_REMOTE_PDP_BEARER_TOKEN)

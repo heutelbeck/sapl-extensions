@@ -110,7 +110,7 @@ The following settings are possible for a remote PDP:
 - `remote-pdp-tls`: For `rsocket`, connects with TLS. Default `false`.
 - `remote-pdp-trust-certificate`: A PEM file with the certificate that verifies the node. For `http` it needs an `https` host, for `rsocket` it turns on TLS.
 - `remote-pdp-ignore-certificates`: Accepts any certificate of the node. For development only. Default `false`.
-- `remote-pdp-allow-insecure-http`: Permits sending the credentials over plain `http` or RSocket without TLS. For local development only. Default `false`.
+- `remote-pdp-allow-insecure-transport`: Permits sending the credentials over plain `http` or RSocket without TLS. For local development only. Default `false`.
 - `remote-pdp-bearer-token`: The bearer token (API key) that authenticates the broker at the node.
 - `remote-pdp-key` and `remote-pdp-secret`: Basic authentication at the node, instead of the bearer token. Exactly one of the two authentications must be set.
 - `remote-pdp-seal-to`: A JWK file with the X25519 public key of the node. When set, the secrets of each subscription are sealed to this key before they are sent.

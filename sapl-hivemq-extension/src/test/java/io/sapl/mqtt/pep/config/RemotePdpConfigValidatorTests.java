@@ -86,7 +86,7 @@ class RemotePdpConfigValidatorTests {
                                 .setRemotePdpTrustCertificate(TRUST_CERTIFICATE)),
                 arguments("plain http with the explicit opt-in", (Consumer<SaplMqttExtensionConfig>) config -> {
                     config.setRemotePdpHost("http://localhost:8080");
-                    config.setRemotePdpAllowInsecureHttp(true);
+                    config.setRemotePdpAllowInsecureTransport(true);
                 }), arguments("back-off and timeout", (Consumer<SaplMqttExtensionConfig>) config -> {
                     config.setRemotePdpFirstBackOffMillis(100);
                     config.setRemotePdpMaxBackOffMillis(100);
@@ -154,7 +154,7 @@ class RemotePdpConfigValidatorTests {
                         }, ERROR_TRUST_CERTIFICATE_WITH_IGNORE),
                 arguments("a trusted certificate for plain http", (Consumer<SaplMqttExtensionConfig>) config -> {
                     config.setRemotePdpHost("http://pdp.example.org:8080");
-                    config.setRemotePdpAllowInsecureHttp(true);
+                    config.setRemotePdpAllowInsecureTransport(true);
                     config.setRemotePdpTrustCertificate(TRUST_CERTIFICATE);
                 }, ERROR_TRUST_CERTIFICATE_PLAINTEXT_HOST),
                 arguments("only the first back-off",

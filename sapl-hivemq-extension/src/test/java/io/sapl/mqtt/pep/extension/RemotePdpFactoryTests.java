@@ -93,7 +93,7 @@ class RemotePdpFactoryTests {
                         }, RemoteHttpReactivePolicyDecisionPoint.class),
                 arguments("plain http with key and secret", (Consumer<SaplMqttExtensionConfig>) config -> {
                     config.setRemotePdpHost("http://localhost:8080");
-                    config.setRemotePdpAllowInsecureHttp(true);
+                    config.setRemotePdpAllowInsecureTransport(true);
                     config.setRemotePdpBearerToken("");
                     config.setRemotePdpKey("key");
                     config.setRemotePdpSecret("secret");

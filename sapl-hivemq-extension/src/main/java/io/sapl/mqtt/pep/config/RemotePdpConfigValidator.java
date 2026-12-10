@@ -47,7 +47,7 @@ class RemotePdpConfigValidator {
     static final String ERROR_HOST_INVALID                     = "The remote-pdp-host '%s' is no valid http or https URL.";
     static final String ERROR_HOST_REQUIRED_HTTP               = "The remote-pdp-host with the URL of the PDP is required for the http type.";
     static final String ERROR_HOST_REQUIRED_RSOCKET            = "The remote-pdp-host is required for the rsocket type unless remote-pdp-socket-path is set.";
-    static final String ERROR_INSECURE_CREDENTIAL_TRANSPORT    = "Refusing to send remote PDP credentials over an unencrypted channel. Use https or remote-pdp-tls, or set remote-pdp-allow-insecure-http to permit this for local development only.";
+    static final String ERROR_INSECURE_CREDENTIAL_TRANSPORT    = "Refusing to send remote PDP credentials over an unencrypted channel. Use https or remote-pdp-tls, or set remote-pdp-allow-insecure-transport to permit this for local development only.";
     static final String ERROR_KEEP_ALIVE_INVALID               = "The remote-pdp-keep-alive-millis and the remote-pdp-max-life-time-millis must be at least 1.";
     static final String ERROR_PORT_INVALID                     = "The remote-pdp-port %d is invalid. It must be between 1 and 65535 for the rsocket type.";
     static final String ERROR_SECRET_EMPTY                     = "The remote-pdp-secret must not be empty when remote-pdp-key is set.";
@@ -134,7 +134,7 @@ class RemotePdpConfigValidator {
 
     private static void validateCredentialTransport(SaplMqttExtensionConfig config, List<String> reasons) {
         val hasCredentials = !config.getRemotePdpKey().isEmpty() || !config.getRemotePdpBearerToken().isEmpty();
-        if (hasCredentials && !isChannelEncrypted(config) && !config.isRemotePdpAllowInsecureHttp()) {
+        if (hasCredentials && !isChannelEncrypted(config) && !config.isRemotePdpAllowInsecureTransport()) {
             reasons.add(ERROR_INSECURE_CREDENTIAL_TRANSPORT);
         }
     }

@@ -54,7 +54,7 @@ class RemotePdpFactory {
     static final String ERROR_SEAL_TO_UNREADABLE           = "The key file %s in remote-pdp-seal-to cannot be read: %s";
     static final String ERROR_TRUST_CERTIFICATE_UNREADABLE = "The certificate file %s in remote-pdp-trust-certificate cannot be read: %s";
 
-    static final String WARN_INSECURE_CREDENTIAL_TRANSPORT = "Sending remote PDP credentials over an unencrypted channel because remote-pdp-allow-insecure-http is set. A network attacker on this hop can capture the credential and observe or forge authorization decisions. Do not use in production.";
+    static final String WARN_INSECURE_CREDENTIAL_TRANSPORT = "Sending remote PDP credentials over an unencrypted channel because remote-pdp-allow-insecure-transport is set. A network attacker on this hop can capture the credential and observe or forge authorization decisions. Do not use in production.";
 
     /**
      * Builds the client of the remote PDP.
